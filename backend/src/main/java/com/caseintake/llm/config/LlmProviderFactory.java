@@ -6,15 +6,18 @@ import com.caseintake.llm.CallPolicy;
 import com.caseintake.llm.LlmProvider;
 import com.caseintake.llm.ModelCallExecutor;
 import com.caseintake.llm.RequestRateLimiter;
+import com.caseintake.llm.ResponseDecoder;
 import com.caseintake.llm.Sleeper;
 import com.caseintake.llm.TokenBudget;
 import com.caseintake.llm.gemini.GeminiInteractionsProvider;
+import com.caseintake.llm.gemini.GeminiResponseDecoder;
 import com.caseintake.llm.gemini.GeminiSettings;
 
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeSet;
 import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
@@ -31,6 +34,18 @@ public final class LlmProviderFactory {
     /** Integrated providers: name to constructor from (properties, environment). */
     private static final Map<String, BiFunction<LlmProperties, UnaryOperator<String>, LlmProvider>> PROVIDERS = Map.of(
             "gemini", LlmProviderFactory::gemini);
+
+    /** Decoders of integrated providers, by the provider name an exchange records. */
+    private static final Map<String, ResponseDecoder> DECODERS = Map.of(
+            "gemini", GeminiResponseDecoder::decode);
+
+    /**
+     * The decoder for exchanges recorded by {@code provider}, whatever provider is configured now: replay decodes
+     * a recording with the decoder of the provider that made it.
+     */
+    public static Optional<ResponseDecoder> decoderFor(String provider) {
+        return Optional.ofNullable(DECODERS.get(provider));
+    }
 
     private final LlmProperties properties;
     private final UnaryOperator<String> environment;

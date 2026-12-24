@@ -353,7 +353,7 @@ class CaseAssemblerTest {
             assertThat(OutputValidator.validate(out, changed, d01)).isEmpty();
             OutputCase c = out.cases().get(0);
             assertThat(c.fields()).containsKey("batch_number").doesNotContainKey("patient_weight");
-            assertThat(c.fields().get("batch_number")).isEqualTo(FieldResult.unknown("The model returned nothing for this field."));
+            assertThat(c.fields().get("batch_number")).isEqualTo(FieldResult.unknown("The recorded response does not contain this field. It may have been added to the catalog after the response was recorded."));
             assertThat(c.fields().values().stream().filter(f -> f.status() == FieldStatus.EXTRACTED)).hasSize(CATALOG.fields().size());
         }
     }

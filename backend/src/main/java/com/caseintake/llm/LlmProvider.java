@@ -17,4 +17,12 @@ public interface LlmProvider {
 
     /** Sends one request and returns the finished answer, or throws if there is none. */
     ModelResponse complete(ModelRequest request) throws ModelCallException;
+
+    /**
+     * As {@link #complete(ModelRequest)}, and hands the raw exchange to {@code observer} before decoding it, so it
+     * can be recorded. A provider that works over HTTP overrides this; the default sees no exchange.
+     */
+    default ModelResponse complete(ModelRequest request, ExchangeObserver observer) throws ModelCallException {
+        return complete(request);
+    }
 }

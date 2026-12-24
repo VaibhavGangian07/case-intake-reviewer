@@ -3,6 +3,7 @@ package com.caseintake.llm.gemini;
 import com.caseintake.llm.ModelCallException;
 import com.caseintake.llm.ModelCallException.Kind;
 import com.caseintake.llm.ModelResponse;
+import com.caseintake.llm.RawExchange;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 
@@ -35,6 +36,15 @@ public final class GeminiResponseDecoder {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private GeminiResponseDecoder() {
+    }
+
+    /** Decodes a raw exchange, live or recorded. */
+    public static ModelResponse decode(RawExchange exchange) throws ModelCallException {
+        if (exchange.response().isEmpty()) {
+            throw new ModelCallException(Kind.TRANSPORT, exchange.transportError().orElse("no response"));
+        }
+        RawExchange.Response response = exchange.response().get();
+        return decode(response.status(), response.body(), response.header("Retry-After"));
     }
 
     /**

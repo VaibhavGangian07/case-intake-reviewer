@@ -117,9 +117,11 @@ public final class CaseAssembler {
     private Map<String, FieldResult> fields(Candidate candidate, Optional<TextSpan> anchor) {
         Map<String, FieldResult> fields = new LinkedHashMap<>();
         for (FieldDefinition field : catalog.fields()) {
+            // The response schema requires every catalog field, so a field is missing only when the catalog gained
+            // it after the response was recorded (replay under a changed catalog).
             FieldClaim claim = candidate.fields().get(field.id());
             fields.put(field.id(), claim == null
-                    ? FieldResult.unknown("The model returned nothing for this field.")
+                    ? FieldResult.unknown("The recorded response does not contain this field. It may have been added to the catalog after the response was recorded.")
                     : field(field, claim, anchor));
         }
         return fields;

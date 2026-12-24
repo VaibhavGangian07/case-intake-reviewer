@@ -72,7 +72,9 @@ public final class ModelCallExecutor {
             ModelResponse response = null;
             ModelCallException failure;
             try {
-                response = provider.complete(request);
+                int number = attempt;
+                response = provider.complete(request,
+                        exchange -> listener.exchangeCompleted(callId, number, request, exchange));
                 charge(response.usage());
                 T result = handler.handle(response);
                 listener.attemptEnded(new CallAttempt(callId, attempt, started, since(started), Outcome.SUCCEEDED, request,
