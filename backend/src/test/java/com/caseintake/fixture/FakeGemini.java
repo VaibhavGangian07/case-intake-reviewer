@@ -21,17 +21,17 @@ import java.util.concurrent.atomic.AtomicInteger;
  * A local HTTP server that plays Gemini, for the real {@link GeminiInteractionsProvider}: loopback only, a fake
  * key, and a count of every request it received, so tests can prove how many calls were made.
  */
-final class FakeGemini implements AutoCloseable {
+public final class FakeGemini implements AutoCloseable {
 
-    static final String FAKE_KEY = "fake-key-for-fixture-tests-9876";
+    public static final String FAKE_KEY = "fake-key-for-fixture-tests-9876";
     private static final String PATH = "/v1beta/interactions";
 
-    record Reply(int status, byte[] body, Map<String, String> headers) {
-        static Reply of(int status, String body) {
+    public record Reply(int status, byte[] body, Map<String, String> headers) {
+        public static Reply of(int status, String body) {
             return new Reply(status, body.getBytes(StandardCharsets.UTF_8), Map.of());
         }
 
-        static Reply of(int status, byte[] body) {
+        public static Reply of(int status, byte[] body) {
             return new Reply(status, body, Map.of());
         }
     }
@@ -41,29 +41,29 @@ final class FakeGemini implements AutoCloseable {
     private final AtomicInteger requests = new AtomicInteger();
     private volatile Reply fallback = Reply.of(500, "{\"error\": {\"message\": \"no reply scripted\"}}");
 
-    FakeGemini() throws IOException {
+    public FakeGemini() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext(PATH, this::handle);
         server.start();
     }
 
     /** Replies used once each, in order. */
-    FakeGemini then(Reply reply) {
+    public FakeGemini then(Reply reply) {
         replies.add(reply);
         return this;
     }
 
     /** The reply once the queue is empty. */
-    FakeGemini always(Reply reply) {
+    public FakeGemini always(Reply reply) {
         fallback = reply;
         return this;
     }
 
-    int requests() {
+    public int requests() {
         return requests.get();
     }
 
-    GeminiInteractionsProvider provider() {
+    public GeminiInteractionsProvider provider() {
         URI endpoint = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + PATH);
         return new GeminiInteractionsProvider(GeminiSettings.defaults().withEndpoint(endpoint)
                 .withRequestTimeout(Duration.ofSeconds(10)), ApiKey.fromEnvironment("GEMINI_API_KEY", n -> FAKE_KEY));

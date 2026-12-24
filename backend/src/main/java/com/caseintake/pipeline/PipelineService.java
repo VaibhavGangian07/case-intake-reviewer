@@ -1,0 +1,194 @@
+package com.caseintake.pipeline;
+
+import com.caseintake.catalog.CatalogException;
+import com.caseintake.catalog.CatalogLoader;
+import com.caseintake.catalog.FieldCatalog;
+import com.caseintake.extraction.ExtractionException;
+import com.caseintake.fixture.AtomicFiles;
+import com.caseintake.fixture.FixtureException;
+import com.caseintake.fixture.FixtureStore;
+import com.caseintake.fixture.RecordedAttempt;
+import com.caseintake.fixture.RecordedExtractor;
+import com.caseintake.fixture.RecordedExtractor.Mode;
+import com.caseintake.fixture.RecordedExtractor.Outcome;
+import com.caseintake.fixture.Sha256;
+import com.caseintake.fixture.StableJson;
+import com.caseintake.llm.AttemptListener;
+import com.caseintake.llm.LlmProvider;
+import com.caseintake.llm.ModelCallExecutor;
+import com.caseintake.llm.Sleeper;
+import com.caseintake.llm.config.LlmProviderFactory;
+import com.caseintake.pipeline.DocumentDiscovery.Discovery;
+import com.caseintake.pipeline.DocumentDiscovery.SourceDocument;
+import com.caseintake.pipeline.PipelineReport.DocumentReport;
+import com.caseintake.pipeline.PipelineReport.Status;
+import com.caseintake.provenance.DocumentText;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * One extraction pass over the documents: lock, load the catalog, find the documents, and extract each one from
+ * its recording or a live, recorded call ({@link RecordedExtractor}), writing {@code out/<id>.json} atomically and
+ * a status file {@code out-meta/<id>.json}.
+ *
+ * <p>Live calls go through one {@link ModelCallExecutor} per run, built by {@link LlmProviderFactory} from
+ * {@code app.llm.*}: every document shares its requests-per-minute limiter, daily token budget and retry policy.
+ * The executor is created on the first live call only, so a run that replays everything needs no key.
+ *
+ * <p>A failed document keeps its previous output and does not stop the others; a setup problem (lock held,
+ * catalog unreadable, documents missing, key missing when a call is needed) stops the run.
+ */
+public final class PipelineService {
+
+    private final LlmProviderFactory llmFactory;
+    private final LiveProviderSource providers;
+    private final Clock clock;
+    private final Sleeper sleeper;
+
+    /** Stops the run: the setup, not a document, is wrong. */
+    static final class SetupException extends RuntimeException {
+        SetupException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    public PipelineService(LlmProviderFactory llmFactory, LiveProviderSource providers, Clock clock, Sleeper sleeper) {
+        this.llmFactory = llmFactory;
+        this.providers = providers;
+        this.clock = clock;
+        this.sleeper = sleeper;
+    }
+
+    public PipelineReport run(PipelineOptions options) {
+        String mode = PipelineOptions.modeName(options.mode());
+        Optional<PipelineLock> lock;
+        try {
+            lock = PipelineLock.tryAcquire(options.runDir());
+        } catch (IOException e) {
+            return PipelineReport.setupFailure(mode, "cannot open the lock file in " + options.runDir() + ": " + e.getMessage());
+        }
+        if (lock.isEmpty()) {
+            return PipelineReport.setupFailure(mode, "another pipeline run holds " + options.runDir().resolve(PipelineLock.FILE));
+        }
+        try (PipelineLock held = lock.get()) {
+            return runLocked(options, mode);
+        } catch (IOException e) {
+            return PipelineReport.setupFailure(mode, "cannot release the pipeline lock: " + e.getMessage());
+        }
+    }
+
+    private PipelineReport runLocked(PipelineOptions options, String mode) {
+        FieldCatalog catalog;
+        String catalogSha;
+        Discovery discovery;
+        try {
+            catalog = CatalogLoader.load(options.catalogPath());
+            catalogSha = Sha256.ofFile(options.catalogPath());
+            discovery = DocumentDiscovery.discover(options.documentsDir(), options.includeStretch(), options.only());
+        } catch (CatalogException e) {
+            return PipelineReport.setupFailure(mode, "catalog: " + e.getMessage());
+        } catch (DocumentDiscovery.DiscoveryException e) {
+            return PipelineReport.setupFailure(mode, e.getMessage());
+        } catch (IOException e) {
+            return PipelineReport.setupFailure(mode, "cannot read " + e.getMessage());
+        }
+
+        FixtureStore store = new FixtureStore(options.fixturesDir());
+        RecordedExtractor extractor = options.mode() == Mode.REPLAY
+                ? RecordedExtractor.replay(catalog, catalogSha, store)
+                : RecordedExtractor.live(catalog, catalogSha, store, options.mode(), this::liveExecutor);
+
+        List<DocumentReport> reports = new ArrayList<>();
+        List<String> setupProblems = new ArrayList<>();
+        for (SourceDocument document : discovery.documents()) {
+            if (!setupProblems.isEmpty()) {
+                reports.add(new DocumentReport(document.id(), Status.NOT_PROCESSED, Optional.empty(), Optional.empty(),
+                        List.of(), List.of("the run stopped before this document")));
+                continue;
+            }
+            DocumentReport report;
+            try {
+                report = process(extractor, document, options);
+            } catch (SetupException e) {
+                setupProblems.add(e.getMessage());
+                report = new DocumentReport(document.id(), Status.NOT_PROCESSED, Optional.empty(), Optional.empty(),
+                        List.of(), List.of(e.getMessage()));
+            }
+            reports.add(report);
+            if (report.status() != Status.NOT_PROCESSED) {
+                writeStatus(options, mode, catalog, report);
+            }
+        }
+        return new PipelineReport(mode, reports, discovery.unsupported(), setupProblems);
+    }
+
+    private DocumentReport process(RecordedExtractor extractor, SourceDocument document, PipelineOptions options) {
+        String id = document.id();
+        try {
+            DocumentText text = DocumentText.fromUtf8(Files.readAllBytes(document.text()));
+            Outcome outcome = extractor.extractTo(options.outDir().resolve(id + ".json"), id, text);
+            return new DocumentReport(id, Status.OK, Optional.of(outcome.source()),
+                    Optional.of(outcome.callId() + "/" + RecordedAttempt.fileName(outcome.attempt())), outcome.notes(), List.of());
+        } catch (CharacterCodingException e) {
+            return failed(id, List.of(document.text().getFileName() + " is not valid UTF-8"));
+        } catch (ExtractionException e) {
+            return failed(id, List.of(e.getMessage()));
+        } catch (FixtureException e) {
+            return failed(id, e.problems());
+        } catch (IOException e) {
+            return failed(id, List.of("file error: " + e));
+        }
+    }
+
+    private static DocumentReport failed(String id, List<String> problems) {
+        return new DocumentReport(id, Status.FAILED, Optional.empty(), Optional.empty(), List.of(), problems);
+    }
+
+    /** The run's one live executor, around the recorder: configured provider, limits and retries. */
+    private ModelCallExecutor liveExecutor(AttemptListener recorder) {
+        LlmProvider provider;
+        try {
+            provider = providers.create();
+        } catch (IllegalStateException e) {
+            throw new SetupException("cannot call the model: " + e.getMessage(), e);
+        }
+        return llmFactory.createExecutor(provider, recorder, clock, sleeper);
+    }
+
+    /**
+     * {@code out-meta/<id>.json}: how the document's current output came about, or why this run produced none.
+     * Deterministic (no times), so a replay rewrites it byte for byte. Kept out of {@code out/}, which holds only
+     * the outputs.
+     */
+    private static void writeStatus(PipelineOptions options, String mode, FieldCatalog catalog, DocumentReport report) {
+        ObjectNode root = StableJson.object();
+        root.put("format", "case-intake-document-status/1");
+        root.put("document_id", report.documentId());
+        root.put("status", report.status().name().toLowerCase(Locale.ROOT).replace('_', '-'));
+        root.put("output_written", report.status() == Status.OK);
+        root.put("mode", mode);
+        root.put("source", report.source().map(s -> s.name().toLowerCase(Locale.ROOT)).orElse(null));
+        root.put("fixture", report.fixture().orElse(null));
+        root.put("catalog_version", catalog.version());
+        report.notes().forEach(root.withArray("notes")::add);
+        root.withArray("notes");
+        report.problems().forEach(root.withArray("problems")::add);
+        root.withArray("problems");
+        Path file = options.outMetaDir().resolve(report.documentId() + ".json");
+        try {
+            AtomicFiles.replace(file, StableJson.write(root));
+        } catch (IOException e) {
+            // The output itself is already in place; a missing status file must not turn success into failure.
+            System.err.println("warning: cannot write " + file + ": " + e.getMessage());
+        }
+    }
+}
