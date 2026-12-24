@@ -3,6 +3,10 @@ package com.caseintake.extraction;
 import com.caseintake.extraction.DocumentExtractor.ExtractionResult;
 import com.caseintake.extraction.ExtractionException.Stage;
 import com.caseintake.llm.ApiKey;
+import com.caseintake.llm.CallAttempt;
+import com.caseintake.llm.CallPolicy;
+import com.caseintake.llm.FakeTime;
+import com.caseintake.llm.ModelCallExecutor;
 import com.caseintake.llm.LlmProvider;
 import com.caseintake.llm.ModelCallException;
 import com.caseintake.llm.ModelCallException.Kind;
@@ -20,8 +24,14 @@ import org.junit.jupiter.api.Test;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 
 import static com.caseintake.extraction.ExtractionFixtures.CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -141,5 +151,94 @@ class DocumentExtractorTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    // --- with the call policy: whole-answer problems may be retried, field problems never ---
+
+    /** Answers with the given texts in turn, one per call. */
+    static final class SequenceProvider implements LlmProvider {
+        final List<ModelRequest> requests = new ArrayList<>();
+        private final Deque<String> texts;
+
+        SequenceProvider(String... texts) {
+            this.texts = new ArrayDeque<>(List.of(texts));
+        }
+
+        @Override
+        public String name() {
+            return "fake";
+        }
+
+        @Override
+        public String model() {
+            return "fake-1";
+        }
+
+        @Override
+        public ModelResponse complete(ModelRequest request) {
+            requests.add(request);
+            return new ModelResponse("fake", "fake-1", texts.remove(), ModelResponse.Usage.UNKNOWN);
+        }
+    }
+
+    private static final CallPolicy THREE_ATTEMPTS = new CallPolicy(3, Duration.ofSeconds(2), 4, Duration.ofSeconds(60),
+            Duration.ofSeconds(120));
+
+    private DocumentExtractor withRetries(LlmProvider provider, List<CallAttempt> attempts) {
+        FakeTime time = new FakeTime();
+        return new DocumentExtractor(CATALOG, new ModelCallExecutor(provider, THREE_ATTEMPTS, null, null, time, time,
+                attempts::add));
+    }
+
+    @Test
+    void anAnswerThatIsNotTheSchemasJsonIsRetriedWithTheSameRequest() throws Exception {
+        SequenceProvider provider = new SequenceProvider("```json\n{}\n```", ExtractionFixtures.recordedD01Response().text());
+        List<CallAttempt> attempts = new ArrayList<>();
+
+        ExtractionResult r = withRetries(provider, attempts).extract("D01", d01);
+
+        assertThat(r.assembly().output().cases()).hasSize(1);
+        assertThat(provider.requests).hasSize(2);
+        assertThat(provider.requests.get(1)).isEqualTo(provider.requests.get(0));
+        assertThat(attempts).extracting(CallAttempt::callId).containsOnly("D01/extract");
+        assertThat(attempts).extracting(CallAttempt::outcome)
+                .containsExactly(CallAttempt.Outcome.REJECTED, CallAttempt.Outcome.SUCCEEDED);
+    }
+
+    @Test
+    void anAnswerThatStaysUnusableFailsAfterTheLastAttempt() {
+        SequenceProvider provider = new SequenceProvider("no", "still no", "never");
+        assertThatThrownBy(() -> withRetries(provider, new ArrayList<>()).extract("D01", d01))
+                .isInstanceOfSatisfying(ExtractionException.class, e -> {
+                    assertThat(e.stage()).isEqualTo(Stage.UNUSABLE_RESPONSE);
+                    assertThat(e.getMessage()).contains("gave up after 3 attempts");
+                });
+        assertThat(provider.requests).hasSize(3);
+    }
+
+    @Test
+    void aFieldWhoseQuoteIsNotInTheDocumentIsUnknownNotARetry() throws Exception {
+        ObjectNode answer = ExtractionFixtures.recordedD01Answer();
+        ObjectNode fields = (ObjectNode) answer.path("candidates").path(0).path("fields");
+        String fieldId = null;
+        for (Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> f : fields.properties()) {
+            if (f.getValue().path("status").asText().equals("extracted")) {
+                fieldId = f.getKey();
+                break;
+            }
+        }
+        assertThat(fieldId).isNotNull();
+        ((ObjectNode) fields.get(fieldId)).putArray("quotes").add("words that appear nowhere in the document");
+        SequenceProvider provider = new SequenceProvider(answer.toString());
+
+        ExtractionResult r = withRetries(provider, new ArrayList<>()).extract("D01", d01);
+
+        assertThat(provider.requests).hasSize(1);
+        assertThat(r.assembly().output().cases().get(0).fields().get(fieldId).status()).isEqualTo(FieldStatus.UNKNOWN);
+    }
+
+    @Test
+    void theCallIdNamesTheDocumentAndTheStep() {
+        assertThat(DocumentExtractor.callId("D01")).isEqualTo("D01/extract");
     }
 }

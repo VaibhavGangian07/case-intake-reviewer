@@ -57,6 +57,8 @@ class GeminiResponseDecoderTest {
         assertThatThrownBy(() -> decode(200, body)).isInstanceOfSatisfying(ModelCallException.class, e -> {
             assertThat(e.kind()).isEqualTo(Kind.INCOMPLETE);
             assertThat(e.getMessage()).contains("'incomplete'").contains("16384 output tokens");
+            // The tokens were spent: the usage travels with the failure so the daily budget can count it.
+            assertThat(e.usage()).get().extracting(ModelResponse.Usage::outputTokens).isEqualTo(16384);
         });
     }
 

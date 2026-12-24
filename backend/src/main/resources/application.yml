@@ -6,3 +6,22 @@ server:
   # Local review tool: listen on the loopback interface only (also avoids the Windows Firewall prompt).
   address: 127.0.0.1
   port: 8080
+
+# Language model. The API key is never set here: it comes from the provider's environment variable
+# (GEMINI_API_KEY). The limits and retry numbers below are initial application settings, NOT confirmed Gemini
+# account quotas: check the quotas of your Gemini project and adjust them.
+app:
+  llm:
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    request-timeout: 120s
+    limits:
+      requests-per-minute: 10
+      tokens-per-day: 1000000
+      day-zone: UTC
+    retry:
+      max-attempts: 3
+      initial-backoff: 2s
+      backoff-multiplier: 4
+      max-backoff: 60s
+      max-retry-after: 120s

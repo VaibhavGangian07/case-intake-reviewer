@@ -3,6 +3,10 @@ package com.caseintake.llm.gemini;
 import com.caseintake.extraction.ExtractionFixtures;
 import com.caseintake.extraction.ExtractionPrompt;
 import com.caseintake.llm.ApiKey;
+import com.caseintake.llm.CallAttempt;
+import com.caseintake.llm.CallPolicy;
+import com.caseintake.llm.FakeTime;
+import com.caseintake.llm.ModelCallExecutor;
 import com.caseintake.llm.ModelCallException;
 import com.caseintake.llm.ModelCallException.Kind;
 import com.caseintake.llm.ModelRequest;
@@ -21,6 +25,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +44,8 @@ class GeminiInteractionsProviderHttpTest {
     private HttpServer server;
     private final List<Recorded> received = new CopyOnWriteArrayList<>();
     private volatile Reply reply;
+    /** Replies used one per request, in order, before {@link #reply}. */
+    private final Queue<Reply> replies = new ConcurrentLinkedQueue<>();
 
     record Recorded(String method, String path, String query, Map<String, List<String>> headers, byte[] body) {
     }
@@ -64,7 +72,8 @@ class GeminiInteractionsProviderHttpTest {
         received.add(new Recorded(exchange.getRequestMethod(), exchange.getRequestURI().getPath(),
                 exchange.getRequestURI().getQuery(), Map.copyOf(exchange.getRequestHeaders()),
                 exchange.getRequestBody().readAllBytes()));
-        Reply r = reply;
+        Reply queued = replies.poll();
+        Reply r = queued != null ? queued : reply;
         try {
             Thread.sleep(r.delayMs());
         } catch (InterruptedException e) {
@@ -176,5 +185,66 @@ class GeminiInteractionsProviderHttpTest {
     private static String header(Recorded r, String name) {
         return r.headers().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(name))
                 .map(e -> e.getValue().get(0)).findFirst().orElse(null);
+    }
+
+    // --- through the call policy: each retry is one more real HTTP request, and never more ---
+
+    private static final CallPolicy POLICY = new CallPolicy(3, Duration.ofSeconds(2), 4, Duration.ofSeconds(60),
+            Duration.ofSeconds(120));
+
+    private ModelCallExecutor executor(FakeTime time, List<CallAttempt> attempts) {
+        return new ModelCallExecutor(provider(Duration.ofSeconds(10)), POLICY, null, null, time, time, attempts::add);
+    }
+
+    private static String text(ModelResponse r) {
+        return r.text();
+    }
+
+    @Test
+    void a429WithRetryAfterIsWaitedOutAndRetriedOnce() throws Exception {
+        replies.add(new Reply(429, "{\"error\": {\"message\": \"quota\"}}".getBytes(StandardCharsets.UTF_8),
+                Map.of("Retry-After", "7"), 0));
+        reply = new Reply(200, ExtractionFixtures.recordedD01ResponseBody(), Map.of(), 0);
+        FakeTime time = new FakeTime();
+        List<CallAttempt> attempts = new java.util.ArrayList<>();
+
+        String answer = executor(time, attempts).execute("D01/extract", request(), GeminiInteractionsProviderHttpTest::text);
+
+        assertThat(answer).isEqualTo(ExtractionFixtures.recordedD01Response().text());
+        assertThat(received).hasSize(2);
+        assertThat(received.get(0).body()).isEqualTo(received.get(1).body());
+        assertThat(time.sleeps).containsExactly(Duration.ofSeconds(7));
+        assertThat(attempts).extracting(CallAttempt::number).containsExactly(1, 2);
+        assertThat(attempts.get(0).failure()).get().satisfies(e -> {
+            assertThat(e.httpStatus()).contains(429);
+            assertThat(e.getMessage()).doesNotContain(FAKE_KEY);
+        });
+    }
+
+    @Test
+    void repeated5xxStopsAtTheAttemptLimit() {
+        reply = Reply.of(503, "{\"error\": {\"message\": \"overloaded\"}}");
+        FakeTime time = new FakeTime();
+
+        assertThatThrownBy(() -> executor(time, new java.util.ArrayList<>()).execute("D01/extract", request(),
+                GeminiInteractionsProviderHttpTest::text))
+                .isInstanceOfSatisfying(ModelCallException.class, e -> {
+                    assertThat(e.kind()).isEqualTo(Kind.PROVIDER_ERROR);
+                    assertThat(e.getMessage()).contains("gave up after 3 attempts").doesNotContain(FAKE_KEY);
+                });
+        assertThat(received).hasSize(3);
+        assertThat(time.sleeps).containsExactly(Duration.ofSeconds(2), Duration.ofSeconds(8));
+    }
+
+    @Test
+    void aRejectedKeyIsOneRequestOnly() {
+        reply = Reply.of(401, "{\"error\": {\"message\": \"API key not valid\"}}");
+        FakeTime time = new FakeTime();
+
+        assertThatThrownBy(() -> executor(time, new java.util.ArrayList<>()).execute("D01/extract", request(),
+                GeminiInteractionsProviderHttpTest::text))
+                .isInstanceOfSatisfying(ModelCallException.class, e -> assertThat(e.kind()).isEqualTo(Kind.AUTHENTICATION));
+        assertThat(received).hasSize(1);
+        assertThat(time.sleeps).isEmpty();
     }
 }

@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * A model call that produced no usable answer. The message is safe to log: it never contains the API key.
- * Callers decide whether to try again; providers never retry on their own.
+ * Providers never retry; {@link ModelCallExecutor} decides, by {@link Kind}, whether another attempt may help.
  */
 public class ModelCallException extends Exception {
 
@@ -26,22 +26,37 @@ public class ModelCallException extends Exception {
         /** The model stopped before finishing, e.g. at the token limit, or the provider reported another state. */
         INCOMPLETE,
         /** The answer was finished but has no output text. */
-        EMPTY_OUTPUT
+        EMPTY_OUTPUT,
+        /** The answer arrived but the caller could not use it, e.g. not the JSON the schema asked for. */
+        UNUSABLE_RESPONSE,
+        /** No call was made: the configured daily token budget is spent. */
+        BUDGET_EXHAUSTED
     }
 
     private final Kind kind;
     private final Integer httpStatus;
     private final Duration retryAfter;
+    private final ModelResponse.Usage usage;
 
     public ModelCallException(Kind kind, String message, Integer httpStatus, Duration retryAfter, Throwable cause) {
+        this(kind, message, httpStatus, retryAfter, null, cause);
+    }
+
+    /**
+     * @param usage tokens the failed call still consumed, where the provider reported them (e.g. an incomplete
+     *              answer); null otherwise
+     */
+    public ModelCallException(Kind kind, String message, Integer httpStatus, Duration retryAfter,
+                              ModelResponse.Usage usage, Throwable cause) {
         super(message, cause);
         this.kind = kind;
         this.httpStatus = httpStatus;
         this.retryAfter = retryAfter;
+        this.usage = usage;
     }
 
     public ModelCallException(Kind kind, String message) {
-        this(kind, message, null, null, null);
+        this(kind, message, null, null, null, null);
     }
 
     public Kind kind() {
@@ -54,5 +69,14 @@ public class ModelCallException extends Exception {
 
     public Optional<Duration> retryAfter() {
         return Optional.ofNullable(retryAfter);
+    }
+
+    public Optional<ModelResponse.Usage> usage() {
+        return Optional.ofNullable(usage);
+    }
+
+    /** The same failure with another message, e.g. with the number of attempts added. */
+    public ModelCallException withMessage(String message) {
+        return new ModelCallException(kind, message, httpStatus, retryAfter, usage, getCause());
     }
 }

@@ -47,6 +47,10 @@ public record GeminiSettings(
         return new GeminiSettings(newEndpoint, apiRevision, model, thinkingLevel, connectTimeout, requestTimeout);
     }
 
+    public GeminiSettings withModel(String newModel) {
+        return new GeminiSettings(endpoint, apiRevision, newModel, thinkingLevel, connectTimeout, requestTimeout);
+    }
+
     public GeminiSettings withRequestTimeout(Duration timeout) {
         return new GeminiSettings(endpoint, apiRevision, model, thinkingLevel, connectTimeout, timeout);
     }

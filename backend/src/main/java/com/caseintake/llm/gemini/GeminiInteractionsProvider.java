@@ -85,7 +85,8 @@ public final class GeminiInteractionsProvider implements LlmProvider {
         if (safe.equals(e.getMessage())) {
             return e;
         }
-        return new ModelCallException(e.kind(), safe, e.httpStatus().orElse(null), e.retryAfter().orElse(null), null);
+        return new ModelCallException(e.kind(), safe, e.httpStatus().orElse(null), e.retryAfter().orElse(null),
+                e.usage().orElse(null), null);
     }
 
     @Override

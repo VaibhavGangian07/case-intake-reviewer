@@ -57,8 +57,9 @@ public final class GeminiResponseDecoder {
         }
         String status = root.path("status").asText("");
         if (!COMPLETED.equals(status)) {
+            // The tokens were spent even though the answer is unusable: keep the usage for the budget.
             throw new ModelCallException(Kind.INCOMPLETE, "Gemini interaction status is '" + status + "', not '"
-                    + COMPLETED + "'" + incompleteDetail(root));
+                    + COMPLETED + "'" + incompleteDetail(root), httpStatus, null, usage(root.path("usage")), null);
         }
         JsonNode steps = root.get("steps");
         if (steps == null || !steps.isArray()) {
