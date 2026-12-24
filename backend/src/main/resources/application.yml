@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: case-intake-reviewer
+
+server:
+  # Local review tool: listen on the loopback interface only (also avoids the Windows Firewall prompt).
+  address: 127.0.0.1
+  port: 8080

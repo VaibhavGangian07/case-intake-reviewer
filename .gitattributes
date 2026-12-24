@@ -1,0 +1,16 @@
+# Store text files with LF line endings, on every platform.
+* text=auto eol=lf
+
+# Windows scripts need CRLF line endings to run reliably.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Unix scripts must stay LF, or bash fails with "bash\r: not found".
+*.sh text eol=lf
+mvnw text eol=lf
+
+# Source documents are byte-exact: quote offsets and document hashes are computed
+# on these exact bytes, so git must never convert their line endings.
+documents/** -text
+
+*.pdf binary
