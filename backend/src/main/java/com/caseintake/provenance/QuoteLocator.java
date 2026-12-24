@@ -53,10 +53,10 @@ public final class QuoteLocator {
         if (quote == null || quote.isBlank()) {
             return new NotLocated(quote == null ? "" : quote, Reason.EMPTY);
         }
-        String normalizedQuote = NormalizedText.ofQuote(quote);
-        if (normalizedQuote.length() < MIN_QUOTE_LENGTH) {
+        if (!isLongEnough(quote)) {
             return new NotLocated(quote, Reason.TOO_SHORT);
         }
+        String normalizedQuote = NormalizedText.ofQuote(quote);
         List<TextSpan> exact = exactOccurrences(quote);
         if (!exact.isEmpty()) {
             return new Located(quote, choose(exact, anchor), MatchKind.EXACT, exact.size());
@@ -66,6 +66,14 @@ public final class QuoteLocator {
             return new Located(quote, choose(fallback, anchor), MatchKind.NORMALIZED, fallback.size());
         }
         return new NotLocated(quote, Reason.NOT_FOUND);
+    }
+
+    /**
+     * Whether a quote is long enough to serve as provenance: at least {@value #MIN_QUOTE_LENGTH} characters once
+     * normalized, the checker's minimum.
+     */
+    public static boolean isLongEnough(String quote) {
+        return quote != null && NormalizedText.ofQuote(quote).length() >= MIN_QUOTE_LENGTH;
     }
 
     /**
