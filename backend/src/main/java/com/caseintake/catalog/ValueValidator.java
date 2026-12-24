@@ -29,7 +29,7 @@ public final class ValueValidator {
     private static final PythonPattern ISO_DATE = PythonPattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
     /** The option code that may only stand alone in a coded_multi value, as the checker enforces. */
-    static final String EXCLUSIVE_CODE = "none";
+    public static final String EXCLUSIVE_CODE = "none";
 
     private ValueValidator() {
     }
