@@ -1,0 +1,922 @@
+{
+  "description": "Boundary cases for CheckerParityTest. 'raw' is the value as JSON text. 'accepted' and 'checker_reason' were recorded by running checker_verdicts.py, which calls tools/check.py's Catalog.validate.",
+  "cases": [
+    {
+      "field": "plain_string",
+      "raw": "\"abc\"",
+      "why": "ordinary string",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "plain_string",
+      "raw": "\"\"",
+      "why": "empty string is still a string",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "plain_string",
+      "raw": "5",
+      "why": "number is not a string",
+      "accepted": false,
+      "checker_reason": "string expected"
+    },
+    {
+      "field": "plain_string",
+      "raw": "null",
+      "why": "null is not a string",
+      "accepted": false,
+      "checker_reason": "string expected"
+    },
+    {
+      "field": "plain_string",
+      "raw": "true",
+      "why": "boolean is not a string",
+      "accepted": false,
+      "checker_reason": "string expected"
+    },
+    {
+      "field": "plain_string",
+      "raw": "[\"a\"]",
+      "why": "list is not a string",
+      "accepted": false,
+      "checker_reason": "string expected"
+    },
+    {
+      "field": "initials",
+      "raw": "\"MK\"",
+      "why": "two capitals",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "initials",
+      "raw": "\"MKAB\"",
+      "why": "four capitals, the maximum",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "initials",
+      "raw": "\"MKABC\"",
+      "why": "five capitals",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "initials",
+      "raw": "\"M.K.\"",
+      "why": "dots",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "initials",
+      "raw": "\"mk\"",
+      "why": "lower case",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "initials",
+      "raw": "\"\"",
+      "why": "empty",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "initials",
+      "raw": "\" MK\"",
+      "why": "leading space",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "initials",
+      "raw": "\"MK\\n\"",
+      "why": "Python $ also matches before one final newline",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "initials",
+      "raw": "\"MK\\r\\n\"",
+      "why": "carriage return is not a line end for Python $",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "initials",
+      "raw": "\"MK\\n\\n\"",
+      "why": "two final newlines",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "initials",
+      "raw": "\"\\u00c4B\"",
+      "why": "non-ASCII capital is outside [A-Z]",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{1,4}$"
+    },
+    {
+      "field": "country",
+      "raw": "\"GB\"",
+      "why": "two capitals",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "country",
+      "raw": "\"GBR\"",
+      "why": "three capitals with $ anchor",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]{2}$"
+    },
+    {
+      "field": "prefix_only",
+      "raw": "\"GBR\"",
+      "why": "re.match anchors only at the start, so a prefix match is enough",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "prefix_only",
+      "raw": "\"xGB\"",
+      "why": "re.match does not search later positions",
+      "accepted": false,
+      "checker_reason": "does not match pattern [A-Z]{2}"
+    },
+    {
+      "field": "prefix_only",
+      "raw": "\"G\"",
+      "why": "too short",
+      "accepted": false,
+      "checker_reason": "does not match pattern [A-Z]{2}"
+    },
+    {
+      "field": "digits",
+      "raw": "\"123\"",
+      "why": "ASCII digits",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "digits",
+      "raw": "\"\\u0661\\u0662\\u0663\"",
+      "why": "Arabic-Indic digits are Unicode decimal digits",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "digits",
+      "raw": "\"\\uff11\\uff12\\uff13\"",
+      "why": "full-width digits are Unicode decimal digits",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "digits",
+      "raw": "\"12a\"",
+      "why": "letter",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^\\d+$"
+    },
+    {
+      "field": "digits",
+      "raw": "\"\\u00b2\"",
+      "why": "superscript two is a digit but not a decimal digit",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^\\d+$"
+    },
+    {
+      "field": "word",
+      "raw": "\"abc_1\"",
+      "why": "letters, underscore, digit",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "word",
+      "raw": "\"\\u00e9t\\u00e9\"",
+      "why": "precomposed accented letters",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "word",
+      "raw": "\"e\\u0301\"",
+      "why": "e followed by a combining accent (category Mn)",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^\\w+$"
+    },
+    {
+      "field": "word",
+      "raw": "\"a-b\"",
+      "why": "hyphen is not a word character",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^\\w+$"
+    },
+    {
+      "field": "space",
+      "raw": "\"a b\"",
+      "why": "space",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "space",
+      "raw": "\"a\\tb\"",
+      "why": "tab",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "space",
+      "raw": "\"a\\u00a0b\"",
+      "why": "no-break space is Unicode whitespace",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "space",
+      "raw": "\"a\\u2003b\"",
+      "why": "em space is Unicode whitespace",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "space",
+      "raw": "\"a\\u001fb\"",
+      "why": "unit separator: Python str.isspace() says whitespace",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "space",
+      "raw": "\"a\\u200bb\"",
+      "why": "zero-width space is not whitespace",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^a\\sb$"
+    },
+    {
+      "field": "dot",
+      "raw": "\"axb\"",
+      "why": "ordinary character",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "dot",
+      "raw": "\"a\\nb\"",
+      "why": "dot does not match a newline",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^a.b$"
+    },
+    {
+      "field": "dot",
+      "raw": "\"a\\rb\"",
+      "why": "dot matches a carriage return in Python",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "dot",
+      "raw": "\"a\\u2028b\"",
+      "why": "dot matches a line separator in Python",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "end_of_string",
+      "raw": "\"MK\"",
+      "why": "letters to the very end",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "end_of_string",
+      "raw": "\"MK\\n\"",
+      "why": "Python \\Z is the absolute end: a final newline fails",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[A-Z]+\\Z"
+    },
+    {
+      "field": "escaped_backslash_z",
+      "raw": "\"a\\\\Z\"",
+      "why": "pattern \\\\Z is a literal backslash then Z",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "ignore_case",
+      "raw": "\"AbC\"",
+      "why": "mixed case with inline flag",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "ignore_case",
+      "raw": "\"\\u212a\"",
+      "why": "Kelvin sign folds to k under Unicode ignore-case",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "ignore_case",
+      "raw": "\"\\u017f\"",
+      "why": "long s folds to s under Unicode ignore-case",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "ignore_case",
+      "raw": "\"1\"",
+      "why": "digit",
+      "accepted": false,
+      "checker_reason": "does not match pattern (?i)^[a-z]+$"
+    },
+    {
+      "field": "age",
+      "raw": "54",
+      "why": "integer",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "age",
+      "raw": "54.0",
+      "why": "float with integral value counts as integer",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "age",
+      "raw": "54.5",
+      "why": "fraction",
+      "accepted": false,
+      "checker_reason": "integer expected"
+    },
+    {
+      "field": "age",
+      "raw": "0",
+      "why": "min boundary",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "age",
+      "raw": "120",
+      "why": "max boundary",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "age",
+      "raw": "120.0",
+      "why": "max boundary as float",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "age",
+      "raw": "-1",
+      "why": "below min",
+      "accepted": false,
+      "checker_reason": "below min 0"
+    },
+    {
+      "field": "age",
+      "raw": "121",
+      "why": "above max",
+      "accepted": false,
+      "checker_reason": "above max 120"
+    },
+    {
+      "field": "age",
+      "raw": "120.00000000000001",
+      "why": "just above max, not integral",
+      "accepted": false,
+      "checker_reason": "integer expected"
+    },
+    {
+      "field": "age",
+      "raw": "-0.0",
+      "why": "negative zero",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "age",
+      "raw": "1e2",
+      "why": "exponent form, integral",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "age",
+      "raw": "\"54\"",
+      "why": "numeric string",
+      "accepted": false,
+      "checker_reason": "number expected"
+    },
+    {
+      "field": "age",
+      "raw": "true",
+      "why": "boolean",
+      "accepted": false,
+      "checker_reason": "number expected"
+    },
+    {
+      "field": "age",
+      "raw": "false",
+      "why": "boolean",
+      "accepted": false,
+      "checker_reason": "number expected"
+    },
+    {
+      "field": "age",
+      "raw": "null",
+      "why": "null",
+      "accepted": false,
+      "checker_reason": "number expected"
+    },
+    {
+      "field": "age",
+      "raw": "NaN",
+      "why": "not a number",
+      "accepted": false,
+      "checker_reason": "finite number expected"
+    },
+    {
+      "field": "age",
+      "raw": "Infinity",
+      "why": "infinite",
+      "accepted": false,
+      "checker_reason": "finite number expected"
+    },
+    {
+      "field": "age",
+      "raw": "-Infinity",
+      "why": "negative infinite",
+      "accepted": false,
+      "checker_reason": "finite number expected"
+    },
+    {
+      "field": "age",
+      "raw": "1e400",
+      "why": "overflows to infinity",
+      "accepted": false,
+      "checker_reason": "finite number expected"
+    },
+    {
+      "field": "age",
+      "raw": "[54]",
+      "why": "list",
+      "accepted": false,
+      "checker_reason": "number expected"
+    },
+    {
+      "field": "dose",
+      "raw": "500",
+      "why": "integer",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "dose",
+      "raw": "0.25",
+      "why": "fraction",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "dose",
+      "raw": "0",
+      "why": "min boundary",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "dose",
+      "raw": "-0.5",
+      "why": "below min",
+      "accepted": false,
+      "checker_reason": "below min 0"
+    },
+    {
+      "field": "dose",
+      "raw": "1e-7",
+      "why": "tiny positive",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "dose",
+      "raw": "1e308",
+      "why": "very large",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "dose",
+      "raw": "\"500\"",
+      "why": "numeric string",
+      "accepted": false,
+      "checker_reason": "number expected"
+    },
+    {
+      "field": "dose",
+      "raw": "true",
+      "why": "boolean",
+      "accepted": false,
+      "checker_reason": "number expected"
+    },
+    {
+      "field": "dose",
+      "raw": "NaN",
+      "why": "not a number",
+      "accepted": false,
+      "checker_reason": "finite number expected"
+    },
+    {
+      "field": "unbounded_number",
+      "raw": "-5",
+      "why": "negative without limits",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "unbounded_number",
+      "raw": "-1e308",
+      "why": "very negative without limits",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "fractional_limits",
+      "raw": "0.5",
+      "why": "fractional min boundary",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "fractional_limits",
+      "raw": "2.5",
+      "why": "fractional max boundary",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "fractional_limits",
+      "raw": "0.49999999999999994",
+      "why": "just below fractional min",
+      "accepted": false,
+      "checker_reason": "below min 0.5"
+    },
+    {
+      "field": "fractional_limits",
+      "raw": "2.5000000000000004",
+      "why": "just above fractional max",
+      "accepted": false,
+      "checker_reason": "above max 2.5"
+    },
+    {
+      "field": "fractional_limits",
+      "raw": "1",
+      "why": "inside",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "date",
+      "raw": "\"2026-03-02\"",
+      "why": "ISO date",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "date",
+      "raw": "\"2026-02-30\"",
+      "why": "impossible date: the checker checks the format only",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "date",
+      "raw": "\"2026-13-45\"",
+      "why": "impossible month and day: format only",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "date",
+      "raw": "\"2026-3-2\"",
+      "why": "no zero padding",
+      "accepted": false,
+      "checker_reason": "ISO date YYYY-MM-DD expected"
+    },
+    {
+      "field": "date",
+      "raw": "\"02/03/2026\"",
+      "why": "slash format",
+      "accepted": false,
+      "checker_reason": "ISO date YYYY-MM-DD expected"
+    },
+    {
+      "field": "date",
+      "raw": "\"2026-03-02\\n\"",
+      "why": "Python $ before one final newline",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "date",
+      "raw": "\"\\uff12\\uff10\\uff12\\uff16-\\uff10\\uff13-\\uff10\\uff12\"",
+      "why": "full-width digits match \\d",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "date",
+      "raw": "\"2026-03-02T00:00\"",
+      "why": "date-time",
+      "accepted": false,
+      "checker_reason": "ISO date YYYY-MM-DD expected"
+    },
+    {
+      "field": "date",
+      "raw": "\"20260-03-02\"",
+      "why": "five-digit year",
+      "accepted": false,
+      "checker_reason": "ISO date YYYY-MM-DD expected"
+    },
+    {
+      "field": "date",
+      "raw": "20260302",
+      "why": "number",
+      "accepted": false,
+      "checker_reason": "ISO date YYYY-MM-DD expected"
+    },
+    {
+      "field": "date",
+      "raw": "null",
+      "why": "null",
+      "accepted": false,
+      "checker_reason": "ISO date YYYY-MM-DD expected"
+    },
+    {
+      "field": "date",
+      "raw": "\"\"",
+      "why": "empty",
+      "accepted": false,
+      "checker_reason": "ISO date YYYY-MM-DD expected"
+    },
+    {
+      "field": "sex",
+      "raw": "\"male\"",
+      "why": "option code",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "sex",
+      "raw": "\"Male\"",
+      "why": "label case is not the code",
+      "accepted": false,
+      "checker_reason": "not an option code: 'Male'"
+    },
+    {
+      "field": "sex",
+      "raw": "\"\"",
+      "why": "empty",
+      "accepted": false,
+      "checker_reason": "not an option code: ''"
+    },
+    {
+      "field": "sex",
+      "raw": "\"other\"",
+      "why": "not an option",
+      "accepted": false,
+      "checker_reason": "not an option code: 'other'"
+    },
+    {
+      "field": "sex",
+      "raw": "1",
+      "why": "number",
+      "accepted": false,
+      "checker_reason": "not an option code: 1"
+    },
+    {
+      "field": "sex",
+      "raw": "[\"male\"]",
+      "why": "list",
+      "accepted": false,
+      "checker_reason": "not an option code: ['male']"
+    },
+    {
+      "field": "sex",
+      "raw": "null",
+      "why": "null",
+      "accepted": false,
+      "checker_reason": "not an option code: None"
+    },
+    {
+      "field": "seriousness",
+      "raw": "[\"death\"]",
+      "why": "one code",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "seriousness",
+      "raw": "[\"death\", \"hospitalization\"]",
+      "why": "two codes",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "seriousness",
+      "raw": "[]",
+      "why": "empty list",
+      "accepted": false,
+      "checker_reason": "non-empty list of option codes expected"
+    },
+    {
+      "field": "seriousness",
+      "raw": "[\"none\"]",
+      "why": "none alone",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "seriousness",
+      "raw": "[\"none\", \"death\"]",
+      "why": "none with another code",
+      "accepted": false,
+      "checker_reason": "'none' must stand alone"
+    },
+    {
+      "field": "seriousness",
+      "raw": "[\"none\", \"none\"]",
+      "why": "none twice: more than one item",
+      "accepted": false,
+      "checker_reason": "'none' must stand alone"
+    },
+    {
+      "field": "seriousness",
+      "raw": "[\"death\", \"death\"]",
+      "why": "duplicate code",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "seriousness",
+      "raw": "\"death\"",
+      "why": "string, not list",
+      "accepted": false,
+      "checker_reason": "non-empty list of option codes expected"
+    },
+    {
+      "field": "seriousness",
+      "raw": "[\"Death\"]",
+      "why": "wrong case",
+      "accepted": false,
+      "checker_reason": "not option codes: ['Death']"
+    },
+    {
+      "field": "seriousness",
+      "raw": "[null]",
+      "why": "null item",
+      "accepted": false,
+      "checker_reason": "not option codes: [None]"
+    },
+    {
+      "field": "seriousness",
+      "raw": "null",
+      "why": "null",
+      "accepted": false,
+      "checker_reason": "non-empty list of option codes expected"
+    },
+    {
+      "field": "terms",
+      "raw": "[]",
+      "why": "empty list is allowed",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "terms",
+      "raw": "[\"rash\"]",
+      "why": "one item",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "terms",
+      "raw": "[\"\"]",
+      "why": "empty item",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "terms",
+      "raw": "[\"rash\", 5]",
+      "why": "non-string item",
+      "accepted": false,
+      "checker_reason": "list of strings expected"
+    },
+    {
+      "field": "terms",
+      "raw": "\"rash\"",
+      "why": "string, not list",
+      "accepted": false,
+      "checker_reason": "list of strings expected"
+    },
+    {
+      "field": "terms",
+      "raw": "null",
+      "why": "null",
+      "accepted": false,
+      "checker_reason": "list of strings expected"
+    },
+    {
+      "field": "unbounded_integer",
+      "raw": "9007199254740992",
+      "why": "2**53: exactly representable as a float",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "unbounded_integer",
+      "raw": "9007199254740993",
+      "why": "2**53+1: float(v) != int(v), so the checker rejects it",
+      "accepted": false,
+      "checker_reason": "integer expected"
+    },
+    {
+      "field": "unbounded_integer",
+      "raw": "-12",
+      "why": "negative integer without limits",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "not_word_class",
+      "raw": "\"-\"",
+      "why": "hyphen is not a word character",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "not_word_class",
+      "raw": "\"\\u0301\"",
+      "why": "a lone combining accent is not a Python word character",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "not_word_class",
+      "raw": "\"a\"",
+      "why": "letter is a word character",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[^\\w]$"
+    },
+    {
+      "field": "word_boundary",
+      "raw": "\"e x\"",
+      "why": "boundary between e and space",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "word_boundary",
+      "raw": "\"e\\u0301\"",
+      "why": "Python: combining accent is not a word character, so there is a boundary",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "word_boundary",
+      "raw": "\"ex\"",
+      "why": "no boundary between two letters",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^e\\b"
+    },
+    {
+      "field": "class_specials",
+      "raw": "\"a[&\"",
+      "why": "[ and & are literal inside a Python class",
+      "accepted": true,
+      "checker_reason": null
+    },
+    {
+      "field": "class_specials",
+      "raw": "\"b\"",
+      "why": "not in the class",
+      "accepted": false,
+      "checker_reason": "does not match pattern ^[a[&&]+$"
+    }
+  ]
+}

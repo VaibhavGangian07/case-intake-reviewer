@@ -1,0 +1,45 @@
+{
+  "catalog_version": "parity-1",
+  "description": "Test-only catalog for CheckerParityTest. Copies the real catalog's types, options and validation rules, and adds synthetic string patterns that exercise Python re.match semantics.",
+  "statuses": {
+    "extracted": "A value was found.",
+    "unknown": "Not stated.",
+    "conflict": "Incompatible values."
+  },
+  "confidence_levels": ["high", "medium", "low"],
+  "sections": [
+    {"id": "main", "label": "Main"}
+  ],
+  "fields": [
+    {"id": "plain_string", "label": "Plain string", "section": "main", "type": "string"},
+    {"id": "initials", "label": "Initials (real catalog pattern)", "section": "main", "type": "string", "validation": {"pattern": "^[A-Z]{1,4}$"}},
+    {"id": "country", "label": "Country (real catalog pattern)", "section": "main", "type": "string", "validation": {"pattern": "^[A-Z]{2}$"}},
+    {"id": "prefix_only", "label": "Pattern without anchors", "section": "main", "type": "string", "validation": {"pattern": "[A-Z]{2}"}},
+    {"id": "digits", "label": "Digits", "section": "main", "type": "string", "validation": {"pattern": "^\\d+$"}},
+    {"id": "word", "label": "Word characters", "section": "main", "type": "string", "validation": {"pattern": "^\\w+$"}},
+    {"id": "not_word_class", "label": "Negated class with \\w", "section": "main", "type": "string", "validation": {"pattern": "^[^\\w]$"}},
+    {"id": "word_boundary", "label": "Word boundary", "section": "main", "type": "string", "validation": {"pattern": "^e\\b"}},
+    {"id": "class_specials", "label": "Python-literal [ and && inside a class", "section": "main", "type": "string", "validation": {"pattern": "^[a[&&]+$"}},
+    {"id": "space", "label": "Whitespace", "section": "main", "type": "string", "validation": {"pattern": "^a\\sb$"}},
+    {"id": "dot", "label": "Dot", "section": "main", "type": "string", "validation": {"pattern": "^a.b$"}},
+    {"id": "end_of_string", "label": "Absolute end", "section": "main", "type": "string", "validation": {"pattern": "^[A-Z]+\\Z"}},
+    {"id": "escaped_backslash_z", "label": "Literal backslash then Z", "section": "main", "type": "string", "validation": {"pattern": "^a\\\\Z$"}},
+    {"id": "ignore_case", "label": "Inline ignore-case flag", "section": "main", "type": "string", "validation": {"pattern": "(?i)^[a-z]+$"}},
+    {"id": "age", "label": "Age (real catalog rule)", "section": "main", "type": "integer", "validation": {"min": 0, "max": 120}},
+    {"id": "unbounded_integer", "label": "Integer without limits", "section": "main", "type": "integer"},
+    {"id": "dose", "label": "Dose (real catalog rule)", "section": "main", "type": "number", "validation": {"min": 0}},
+    {"id": "unbounded_number", "label": "Number without limits", "section": "main", "type": "number"},
+    {"id": "fractional_limits", "label": "Number with fractional limits", "section": "main", "type": "number", "validation": {"min": 0.5, "max": 2.5}},
+    {"id": "date", "label": "Date", "section": "main", "type": "date"},
+    {"id": "sex", "label": "Sex (real catalog options)", "section": "main", "type": "coded",
+      "options": [{"code": "male", "label": "Male"}, {"code": "female", "label": "Female"}]},
+    {"id": "seriousness", "label": "Seriousness (real catalog options)", "section": "main", "type": "coded_multi",
+      "options": [
+        {"code": "death", "label": "Death"},
+        {"code": "life_threatening", "label": "Life-threatening"},
+        {"code": "hospitalization", "label": "Hospitalization"},
+        {"code": "none", "label": "Not serious"}
+      ]},
+    {"id": "terms", "label": "Terms", "section": "main", "type": "string_list"}
+  ]
+}
