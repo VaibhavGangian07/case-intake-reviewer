@@ -33,6 +33,18 @@ class DocumentDiscoveryTest {
     }
 
     @Test
+    void aCoreDocumentWithoutTextIsUnsupportedInTheDefaultRun(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        java.nio.file.Files.writeString(dir.resolve("D01.txt"), "text");
+        java.nio.file.Files.writeString(dir.resolve("D01.pdf"), "%PDF");
+        java.nio.file.Files.writeString(dir.resolve("D02.pdf"), "%PDF");
+        Discovery d = DocumentDiscovery.discover(dir, false, List.of());
+        assertThat(d.documents()).extracting(SourceDocument::id).containsExactly("D01");
+        assertThat(d.unsupported()).containsExactly("D02");
+        assertThat(DocumentDiscovery.discover(dir, false, List.of("D02")).unsupported()).containsExactly("D02");
+    }
+
+    @Test
     void onlySelectsCoreOrStretchById() throws Exception {
         assertThat(DocumentDiscovery.discover(DOCUMENTS, false, List.of("S02", "D05")).documents())
                 .extracting(SourceDocument::id).containsExactly("D05", "S02");

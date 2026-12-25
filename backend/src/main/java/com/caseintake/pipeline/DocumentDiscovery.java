@@ -15,8 +15,9 @@ import java.util.stream.Stream;
 
 /**
  * Finds the documents a run processes. Core documents are {@code documents/*.txt} (top level only); stretch
- * documents are {@code documents/stretch/*.txt}. A stretch document that exists only in another format (S03 is an
- * image-only PDF) has no text to extract from: it is reported as unsupported and never sent to the model.
+ * documents are {@code documents/stretch/*.txt}. A document that exists only in another format (S03 is an
+ * image-only PDF) has no text to extract from: it is reported as unsupported, in the core folder always and in the
+ * stretch folder when stretch documents are selected, and is never sent to the model.
  */
 public final class DocumentDiscovery {
 
@@ -51,6 +52,7 @@ public final class DocumentDiscovery {
         Path stretchDir = documentsDir.resolve("stretch");
         Map<String, SourceDocument> core = texts(documentsDir, false);
         Map<String, SourceDocument> stretch = texts(stretchDir, true);
+        Set<String> coreOther = otherFormats(documentsDir, core.keySet());
         Set<String> stretchOther = otherFormats(stretchDir, stretch.keySet());
         for (String id : stretch.keySet()) {
             if (core.containsKey(id)) {
@@ -62,6 +64,7 @@ public final class DocumentDiscovery {
         List<String> unsupported = new ArrayList<>();
         if (only.isEmpty()) {
             documents.addAll(core.values());
+            unsupported.addAll(coreOther);
             if (includeStretch) {
                 documents.addAll(stretch.values());
                 unsupported.addAll(stretchOther);
@@ -70,7 +73,7 @@ public final class DocumentDiscovery {
             for (String id : only) {
                 if (core.containsKey(id)) documents.add(core.get(id));
                 else if (stretch.containsKey(id)) documents.add(stretch.get(id));
-                else if (stretchOther.contains(id)) unsupported.add(id);
+                else if (coreOther.contains(id) || stretchOther.contains(id)) unsupported.add(id);
                 else throw new DiscoveryException("--only: no document " + id + " in " + documentsDir);
             }
         }

@@ -18,6 +18,8 @@ import com.caseintake.llm.LlmProvider;
 import com.caseintake.llm.ModelCallExecutor;
 import com.caseintake.llm.Sleeper;
 import com.caseintake.llm.config.LlmProviderFactory;
+import com.caseintake.output.ExtractionOutput;
+import com.caseintake.output.OutputJson;
 import com.caseintake.pipeline.DocumentDiscovery.Discovery;
 import com.caseintake.pipeline.DocumentDiscovery.SourceDocument;
 import com.caseintake.pipeline.PipelineReport.DocumentReport;
@@ -31,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -86,6 +89,11 @@ public final class PipelineService {
         }
     }
 
+    /** The flag for a document the pipeline cannot process (output schema's recommended value). */
+    static final String UNSUPPORTED_FORMAT = "unsupported_format";
+    static final String UNSUPPORTED_NOTE = "there is no text version of this document, so it was not sent to the model;"
+            + " written as unsupported_format with no cases";
+
     private PipelineReport runLocked(PipelineOptions options, String mode) {
         FieldCatalog catalog;
         String catalogSha;
@@ -128,6 +136,17 @@ public final class PipelineService {
                 writeStatus(options, mode, catalog, report);
             }
         }
+        for (String id : discovery.unsupported()) {
+            DocumentReport report = setupProblems.isEmpty()
+                    ? writeUnsupported(options, catalog, id)
+                    : new DocumentReport(id, Status.NOT_PROCESSED, Optional.empty(), Optional.empty(), List.of(),
+                            List.of("the run stopped before this document"));
+            reports.add(report);
+            if (report.status() != Status.NOT_PROCESSED) {
+                writeStatus(options, mode, catalog, report);
+            }
+        }
+        reports.sort(Comparator.comparing(DocumentReport::documentId));
         return new PipelineReport(mode, reports, discovery.unsupported(), setupProblems);
     }
 
@@ -147,6 +166,21 @@ public final class PipelineService {
         } catch (IOException e) {
             return failed(id, List.of("file error: " + e));
         }
+    }
+
+    /**
+     * The brief's rule for a document the pipeline cannot process: {@code unsupported_format} in {@code flags} and no
+     * cases. No model was called, so {@code model} is left out. The same in every mode: there is nothing to record.
+     */
+    private static DocumentReport writeUnsupported(PipelineOptions options, FieldCatalog catalog, String id) {
+        ExtractionOutput output = new ExtractionOutput(id, catalog.version(), null, List.of(UNSUPPORTED_FORMAT), List.of());
+        try {
+            Files.createDirectories(options.outDir());
+            AtomicFiles.replace(options.outDir().resolve(id + ".json"), OutputJson.write(output));
+        } catch (IOException e) {
+            return failed(id, List.of("file error: " + e));
+        }
+        return new DocumentReport(id, Status.OK, Optional.empty(), Optional.empty(), List.of(UNSUPPORTED_NOTE), List.of());
     }
 
     private static DocumentReport failed(String id, List<String> problems) {

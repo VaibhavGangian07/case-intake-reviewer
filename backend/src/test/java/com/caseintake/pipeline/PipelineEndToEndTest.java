@@ -1,10 +1,15 @@
 package com.caseintake.pipeline;
 
+import com.caseintake.catalog.CatalogLoader;
+import com.caseintake.catalog.FieldCatalog;
 import com.caseintake.extraction.ExtractionFixtures;
 import com.caseintake.fixture.FakeGemini;
 import com.caseintake.fixture.FakeGemini.Reply;
 import com.caseintake.llm.FakeTime;
 import com.caseintake.llm.ModelResponse;
+import com.caseintake.output.OutputSchemaValidator;
+import com.caseintake.output.OutputValidator;
+import com.caseintake.provenance.DocumentText;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.annotation.PreDestroy;
 import org.junit.jupiter.api.AfterEach;
@@ -238,14 +243,56 @@ class PipelineEndToEndTest {
     }
 
     @Test
-    void includeStretchAddsTextStretchDocumentsAndSkipsThePdfOnlyOne() throws Exception {
+    void includeStretchAddsTextStretchDocumentsAndFlagsThePdfOnlyOneWithoutACall() throws Exception {
         gemini.always(goodAnswer());
 
         assertThat(live("--mode=record-missing", "--include-stretch")).isEqualTo(PipelineLauncher.EXIT_OK);
 
-        assertThat(files("out")).containsExactly("D01.json", "D02.json", "D03.json", "S01.json");
+        assertThat(files("out")).containsExactly("D01.json", "D02.json", "D03.json", "S01.json", "S03.json");
         assertThat(gemini.requests()).isEqualTo(4);
-        assertThat(stdout()).contains("1 unsupported").contains("S03  SKIPPED  no text version");
+        assertThat(files("fixtures")).doesNotContain("S03");
+        assertThat(stdout()).contains("5 ok, 0 failed, 1 unsupported").contains("S03  OK  -")
+                .contains("note: " + PipelineService.UNSUPPORTED_NOTE);
+        assertUnsupportedOutput("S03");
+    }
+
+    @Test
+    void aDocumentWithoutTextIsFlaggedUnsupportedInStrictReplayWithoutAModelOrAFixture() throws Exception {
+        assertThat(pipeline(NoProviderAllowed.class, "--only=S03")).isEqualTo(PipelineLauncher.EXIT_OK);
+
+        assertThat(files("out")).containsExactly("S03.json");
+        assertThat(root.resolve("fixtures")).doesNotExist();
+        assertUnsupportedOutput("S03");
+        JsonNode meta = json("out-meta/S03.json");
+        assertThat(meta.path("status").asText()).isEqualTo("ok");
+        assertThat(meta.path("source").isNull()).isTrue();
+        assertThat(meta.path("notes").get(0).asText()).isEqualTo(PipelineService.UNSUPPORTED_NOTE);
+    }
+
+    @Test
+    void aCoreDocumentWithoutTextIsFlaggedUnsupportedInTheDefaultRun() throws Exception {
+        Files.write(root.resolve("documents/D04.pdf"), new byte[]{'%', 'P', 'D', 'F'});
+        gemini.always(goodAnswer());
+
+        assertThat(live("--mode=record-missing")).isEqualTo(PipelineLauncher.EXIT_OK);
+
+        assertThat(files("out")).containsExactly("D01.json", "D02.json", "D03.json", "D04.json");
+        assertThat(gemini.requests()).isEqualTo(3);
+        assertUnsupportedOutput("D04");
+    }
+
+    /** {@code unsupported_format}, no cases, no model, and valid against the schema and the output contract. */
+    private void assertUnsupportedOutput(String id) throws Exception {
+        JsonNode output = json("out/" + id + ".json");
+        assertThat(output.path("document_id").asText()).isEqualTo(id);
+        assertThat(output.path("flags")).extracting(JsonNode::asText).containsExactly("unsupported_format");
+        assertThat(output.path("cases").isArray()).isTrue();
+        assertThat(output.path("cases")).isEmpty();
+        assertThat(output.has("model")).isFalse();
+        assertThat(OutputSchemaValidator.validate(output)).isEmpty();
+        FieldCatalog catalog = CatalogLoader.load(root.resolve("catalog/field_catalog.json"));
+        assertThat(output.path("catalog_version").asText()).isEqualTo(catalog.version());
+        assertThat(OutputValidator.validate(output, catalog, DocumentText.of(""))).isEmpty();
     }
 
     @Test

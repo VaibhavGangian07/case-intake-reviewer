@@ -26,7 +26,8 @@ public record PipelineOptions(Path root, Mode mode, Optional<Path> catalog, bool
               --mode=replay           rebuild out/ from fixtures only; never calls the model (default)
               --mode=record-missing   reuse fitting fixtures; call the model only for documents without one
               --mode=refresh          call the model for every selected document
-              --include-stretch       also process documents/stretch/*.txt
+              --include-stretch       also process documents/stretch/ (a document without a .txt
+                                      version, such as S03, is written as unsupported_format)
               --only=ID[,ID...]       process only these documents (core or stretch)
               --catalog=PATH          catalog to use (default: catalog/field_catalog.json)
               --root=PATH             repository root (default: the working directory)

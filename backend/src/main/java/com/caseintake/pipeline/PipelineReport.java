@@ -10,7 +10,8 @@ import java.util.Optional;
 /**
  * What one pipeline run did, document by document, and the exit code that follows from it.
  *
- * @param unsupported   selected documents with no text version; skipped, never sent to the model
+ * @param unsupported   selected documents with no text version: never sent to the model, written as
+ *                      {@code unsupported_format} with no cases, and listed in {@code documents} too
  * @param setupProblems why the run could not start or had to stop (exit code 2)
  */
 public record PipelineReport(String mode, List<DocumentReport> documents, List<String> unsupported,
@@ -62,7 +63,6 @@ public record PipelineReport(String mode, List<DocumentReport> documents, List<S
             d.notes().forEach(n -> lines.add("      note: " + n));
             d.problems().forEach(p -> lines.add("      problem: " + p));
         }
-        unsupported.forEach(id -> lines.add("  " + id + "  SKIPPED  no text version (unsupported format)"));
         setupProblems.forEach(p -> lines.add("setup error: " + p));
         return lines;
     }
