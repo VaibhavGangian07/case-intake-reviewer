@@ -3,6 +3,7 @@ import { api } from './api/client';
 import type { Catalog } from './api/types';
 import { DocumentList } from './components/DocumentList';
 import { DocumentView } from './components/DocumentView';
+import { DuplicateList, DuplicatesView } from './components/DuplicatesView';
 import { EmptyMessage, ErrorMessage, Loading } from './components/StateMessage';
 import { formatHash, parseHash, type Selection } from './selection';
 import { useLoad } from './useLoad';
@@ -60,6 +61,8 @@ export function App() {
   const [catalog, retryCatalog] = useLoad('catalog', api.catalog);
   const [documents, retryDocuments] = useLoad('documents', api.documents);
   const [health] = useLoad('health', api.health);
+  const [duplicates, retryDuplicates] = useLoad('duplicates', api.duplicates);
+  const group = selection.duplicateGroup ?? null;
 
   return (
     <div className="app">
@@ -89,6 +92,15 @@ export function App() {
               onSelect={(documentId) => select({ documentId, caseNumber: 1 })}
             />
           )}
+          <h2 id="duplicates-heading" className="sidebar-title">
+            Duplicates
+            {duplicates.state === 'loaded' && <span className="count">{duplicates.value.groups.length}</span>}
+          </h2>
+          {duplicates.state === 'loading' && <Loading what="duplicates" />}
+          {duplicates.state === 'failed' && (
+            <ErrorMessage title="Duplicates could not be loaded" message={duplicates.message} onRetry={retryDuplicates} />
+          )}
+          {duplicates.state === 'loaded' && <DuplicateList duplicates={duplicates.value} selectedGroup={group} />}
         </nav>
         <main className="main">
           {catalog.state === 'loading' && <Loading what="the catalog" />}
@@ -99,8 +111,15 @@ export function App() {
               onRetry={retryCatalog}
             />
           )}
-          {catalog.state === 'loaded' && (
+          {catalog.state === 'loaded' && group === null && (
             <SelectedDocument catalog={catalog.value} selection={selection} onSelect={select} />
+          )}
+          {catalog.state === 'loaded' && group !== null && duplicates.state === 'loading' && <Loading what="duplicates" />}
+          {catalog.state === 'loaded' && group !== null && duplicates.state === 'failed' && (
+            <ErrorMessage title="Duplicates could not be loaded" message={duplicates.message} onRetry={retryDuplicates} />
+          )}
+          {catalog.state === 'loaded' && group !== null && duplicates.state === 'loaded' && (
+            <DuplicatesView key={group} catalog={catalog.value} duplicates={duplicates.value} groupNumber={group} />
           )}
         </main>
       </div>

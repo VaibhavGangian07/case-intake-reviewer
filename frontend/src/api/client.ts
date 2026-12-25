@@ -1,5 +1,5 @@
-import type { Catalog, DocumentDetail, DocumentSummary, Health } from './types';
-import { checkCatalog, checkDocumentDetail, checkDocumentList, checkHealth } from './validate';
+import type { Catalog, DocumentDetail, DocumentSummary, Duplicates, Health } from './types';
+import { checkCatalog, checkDocumentDetail, checkDocumentList, checkDuplicates, checkHealth } from './validate';
 
 /**
  * The backend API. Requests go to relative /api/... URLs by default: in development Vite's proxy forwards them to
@@ -49,4 +49,5 @@ export const api = {
     getJson('/api/documents', checkDocumentList, signal),
   document: (id: string, signal?: AbortSignal): Promise<DocumentDetail> =>
     getJson(`/api/documents/${encodeURIComponent(id)}`, checkDocumentDetail, signal),
+  duplicates: (signal?: AbortSignal): Promise<Duplicates> => getJson('/api/duplicates', checkDuplicates, signal),
 };

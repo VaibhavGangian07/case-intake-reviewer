@@ -1,9 +1,11 @@
 import {
+  AGREEMENTS,
   FIELD_TYPES,
   OUTPUT_STATUSES,
   type Catalog,
   type DocumentDetail,
   type DocumentSummary,
+  type Duplicates,
   type Health,
 } from './types';
 
@@ -105,6 +107,8 @@ function checkSummary(json: Json, path: string): void {
   string(d.id, `${path}/id`);
   string(d.title, `${path}/title`);
   boolean(d.stretch, `${path}/stretch`);
+  boolean(d.text_available, `${path}/text_available`);
+  nullableString(d.source_file, `${path}/source_file`);
   if (d.case_count !== null) integer(d.case_count, `${path}/case_count`);
   if (d.flags !== null) strings(d.flags, `${path}/flags`);
   outputStatus(d.output_status, `${path}/output_status`);
@@ -157,7 +161,10 @@ export function checkDocumentDetail(json: Json): DocumentDetail {
   string(d.id, '/id');
   string(d.title, '/title');
   boolean(d.stretch, '/stretch');
-  string(d.text, '/text');
+  boolean(d.text_available, '/text_available');
+  nullableString(d.source_file, '/source_file');
+  if (d.text_available) string(d.text, '/text');
+  else if (d.text !== null) fail('/text', 'null when text_available is false');
   if (d.output !== null) checkOutput(d.output, '/output');
   outputStatus(d.output_status, '/output_status');
   array(d.output_problems, '/output_problems').forEach((p, i) => {
@@ -171,10 +178,49 @@ export function checkDocumentDetail(json: Json): DocumentDetail {
   ['mode', 'source', 'fixture', 'catalog_version'].forEach((k) => nullableString(run[k], `/run/${k}`));
   strings(run.notes, '/run/notes');
   strings(run.problems, '/run/problems');
-  const recording = object(d.recording, '/recording');
-  nullableString(recording.fixture, '/recording/fixture');
-  boolean(recording.usable, '/recording/usable');
-  strings(recording.drift, '/recording/drift');
-  strings(recording.problems, '/recording/problems');
+  if (d.recording !== null || d.text_available) {
+    const recording = object(d.recording, '/recording');
+    nullableString(recording.fixture, '/recording/fixture');
+    boolean(recording.usable, '/recording/usable');
+    strings(recording.drift, '/recording/drift');
+    strings(recording.problems, '/recording/problems');
+  }
   return json as DocumentDetail;
+}
+
+export function checkDuplicates(json: Json): Duplicates {
+  const d = object(json, '');
+  if (!['valid', 'missing', 'malformed'].includes(string(d.status, '/status'))) {
+    fail('/status', 'valid, missing or malformed');
+  }
+  strings(d.problems, '/problems');
+  array(d.groups, '/groups').forEach((g, i) => {
+    const at = `/groups/${i}`;
+    const group = object(g, at);
+    strings(group.document_ids, `${at}/document_ids`);
+    nullableString(group.confidence, `${at}/confidence`);
+    nullableString(group.reason, `${at}/reason`);
+    array(group.pairs, `${at}/pairs`).forEach((p, j) => {
+      const pat = `${at}/pairs/${j}`;
+      const pair = object(p, pat);
+      (['first', 'second'] as const).forEach((side) => {
+        const c = object(pair[side], `${pat}/${side}`);
+        string(c.document_id, `${pat}/${side}/document_id`);
+        string(c.title, `${pat}/${side}/title`);
+        integer(c.case_index, `${pat}/${side}/case_index`);
+        nullableString(c.label, `${pat}/${side}/label`);
+      });
+      boolean(pair.supported, `${pat}/supported`);
+      nullableString(pair.confidence, `${pat}/confidence`);
+      array(pair.fields, `${pat}/fields`).forEach((f, k) => {
+        const field = object(f, `${pat}/fields/${k}`);
+        string(field.field_id, `${pat}/fields/${k}/field_id`);
+        if (!AGREEMENTS.includes(string(field.agreement, `${pat}/fields/${k}/agreement`) as never)) {
+          fail(`${pat}/fields/${k}/agreement`, AGREEMENTS.join(', '));
+        }
+        strings(field.shared, `${pat}/fields/${k}/shared`);
+      });
+    });
+  });
+  return json as Duplicates;
 }

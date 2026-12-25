@@ -18,6 +18,13 @@ interface Props {
 
 const STATE_ORDER: FieldState[] = ['invalid', 'missing', 'conflict', 'unknown', 'extracted'];
 
+/** The sections and fields the panel shows, in order: all of them, or only those that need attention. */
+export function visibleSections(review: CaseReview, attentionOnly: boolean): CaseReview['sections'] {
+  return review.sections
+    .map((s) => ({ ...s, fields: attentionOnly ? s.fields.filter((f) => f.needsAttention) : s.fields }))
+    .filter((s) => s.fields.length > 0);
+}
+
 /** The DOM id of a field's row, so the source panel can lead back to it. */
 export function fieldRowId(fieldId: string): string {
   return `field-${fieldId}`;
@@ -156,9 +163,7 @@ export function FieldPanel({
   onAttentionOnlyChange,
   onSelectField,
 }: Props) {
-  const sections = review.sections
-    .map((s) => ({ ...s, fields: attentionOnly ? s.fields.filter((f) => f.needsAttention) : s.fields }))
-    .filter((s) => s.fields.length > 0);
+  const sections = visibleSections(review, attentionOnly);
 
   return (
     <div className="field-panel">

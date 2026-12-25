@@ -3,6 +3,9 @@ package com.caseintake.pipeline;
 import com.caseintake.catalog.CatalogException;
 import com.caseintake.catalog.CatalogLoader;
 import com.caseintake.catalog.FieldCatalog;
+import com.caseintake.duplicates.DuplicateDetector;
+import com.caseintake.duplicates.DuplicateDetector.Group;
+import com.caseintake.duplicates.DuplicateRules;
 import com.caseintake.extraction.ExtractionException;
 import com.caseintake.fixture.AtomicFiles;
 import com.caseintake.fixture.FixtureException;
@@ -20,6 +23,7 @@ import com.caseintake.llm.Sleeper;
 import com.caseintake.llm.config.LlmProviderFactory;
 import com.caseintake.output.ExtractionOutput;
 import com.caseintake.output.OutputJson;
+import com.caseintake.output.OutputSchemaValidator;
 import com.caseintake.pipeline.DocumentDiscovery.Discovery;
 import com.caseintake.pipeline.DocumentDiscovery.SourceDocument;
 import com.caseintake.pipeline.PipelineReport.DocumentReport;
@@ -37,6 +41,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * One extraction pass over the documents: lock, load the catalog, find the documents, and extract each one from
@@ -52,6 +57,7 @@ import java.util.Optional;
  */
 public final class PipelineService {
 
+    private final DuplicateRules duplicateRules;
     private final LlmProviderFactory llmFactory;
     private final LiveProviderSource providers;
     private final Clock clock;
@@ -64,7 +70,9 @@ public final class PipelineService {
         }
     }
 
-    public PipelineService(LlmProviderFactory llmFactory, LiveProviderSource providers, Clock clock, Sleeper sleeper) {
+    public PipelineService(LlmProviderFactory llmFactory, LiveProviderSource providers, Clock clock, Sleeper sleeper,
+                           DuplicateRules duplicateRules) {
+        this.duplicateRules = duplicateRules;
         this.llmFactory = llmFactory;
         this.providers = providers;
         this.clock = clock;
@@ -90,7 +98,7 @@ public final class PipelineService {
     }
 
     /** The flag for a document the pipeline cannot process (output schema's recommended value). */
-    static final String UNSUPPORTED_FORMAT = "unsupported_format";
+    public static final String UNSUPPORTED_FORMAT = "unsupported_format";
     static final String UNSUPPORTED_NOTE = "there is no text version of this document, so it was not sent to the model;"
             + " written as unsupported_format with no cases";
 
@@ -147,7 +155,8 @@ public final class PipelineService {
             }
         }
         reports.sort(Comparator.comparing(DocumentReport::documentId));
-        return new PipelineReport(mode, reports, discovery.unsupported(), setupProblems);
+        String duplicates = setupProblems.isEmpty() ? writeDuplicates(options, catalog) : null;
+        return new PipelineReport(mode, reports, discovery.unsupported(), setupProblems, duplicates);
     }
 
     private DocumentReport process(RecordedExtractor extractor, SourceDocument document, PipelineOptions options) {
@@ -181,6 +190,56 @@ public final class PipelineService {
             return failed(id, List.of("file error: " + e));
         }
         return new DocumentReport(id, Status.OK, Optional.empty(), Optional.empty(), List.of(UNSUPPORTED_NOTE), List.of());
+    }
+
+    /**
+     * {@code out/duplicates.json}, from every output in {@code out/}, so that a run over some documents still compares
+     * them with the rest. Deterministic and model-free, so replay rewrites it byte for byte. An output that cannot be
+     * read is left out of the comparison and named in the summary.
+     */
+    private String writeDuplicates(PipelineOptions options, FieldCatalog catalog) {
+        Path file = options.outDir().resolve(DuplicateDetector.FILE);
+        try {
+            List<String> missing = DuplicateDetector.missingSections(catalog, duplicateRules);
+            if (!missing.isEmpty()) {
+                Files.deleteIfExists(file);
+                return "not written: the catalog has no section " + String.join(", ", missing);
+            }
+            List<ExtractionOutput> outputs = new ArrayList<>();
+            List<String> skipped = new ArrayList<>();
+            if (Files.isDirectory(options.outDir())) {
+                try (Stream<Path> files = Files.list(options.outDir())) {
+                    for (Path f : files.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList()) {
+                        if (f.getFileName().toString().equals(DuplicateDetector.FILE)) continue;
+                        Optional<ExtractionOutput> output = readOutput(f);
+                        if (output.isPresent()) outputs.add(output.get());
+                        else skipped.add(f.getFileName().toString());
+                    }
+                }
+            }
+            if (outputs.isEmpty()) {
+                Files.deleteIfExists(file);
+                return "not written: there are no outputs to compare"
+                        + (skipped.isEmpty() ? "" : "; unreadable: " + String.join(", ", skipped));
+            }
+            List<Group> groups = DuplicateDetector.detect(catalog, duplicateRules, outputs);
+            Files.createDirectories(options.outDir());
+            AtomicFiles.replace(file, DuplicateDetector.toJson(groups));
+            return groups.size() + (groups.size() == 1 ? " group" : " groups") + " among " + outputs.size()
+                    + " outputs, written to out/" + DuplicateDetector.FILE
+                    + (skipped.isEmpty() ? "" : "; not compared, unreadable: " + String.join(", ", skipped));
+        } catch (IOException e) {
+            return "not written: " + e.getMessage();
+        }
+    }
+
+    private static Optional<ExtractionOutput> readOutput(Path file) {
+        try {
+            com.fasterxml.jackson.databind.JsonNode tree = OutputJson.readTree(Files.readAllBytes(file));
+            return OutputSchemaValidator.validate(tree).isEmpty() ? OutputJson.bind(tree) : Optional.empty();
+        } catch (IOException e) {
+            return Optional.empty();
+        }
     }
 
     private static DocumentReport failed(String id, List<String> problems) {

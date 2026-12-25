@@ -1,0 +1,12 @@
+{
+  "groups": [
+    {
+      "document_ids": [
+        "S01",
+        "S02"
+      ],
+      "confidence": "high",
+      "reason": "S01 case 1 (Mrs E.W.) and S02 case 1 (E.W.): same patient (Patient initials EW; Age (years) 81; Sex female), same suspect drug (Suspect drug digoxin; Dose 0.25; Dose unit mg; Route oral; Drug start date 2026-01-05; Concomitant drugs apixaban, bisoprolol), same reaction (Reactions dizziness, nausea; Reaction onset date 2026-02-13; Outcome recovered; Seriousness hospitalization). Different: Reporter, Report date."
+    }
+  ]
+}

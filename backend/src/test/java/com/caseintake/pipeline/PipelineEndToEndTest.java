@@ -176,7 +176,7 @@ class PipelineEndToEndTest {
 
         assertThat(live("--mode=record-missing")).isEqualTo(PipelineLauncher.EXIT_OK);
         assertThat(gemini.requests()).isEqualTo(3);
-        assertThat(files("out")).containsExactly("D01.json", "D02.json", "D03.json");
+        assertThat(outputs()).containsExactly("D01.json", "D02.json", "D03.json");
         assertThat(files("fixtures/D02/extract")).containsExactly("attempt-0001.json", "selected.json");
         assertThat(json("out-meta/D02.json").path("source").asText()).isEqualTo("live");
         byte[] d01Output = Files.readAllBytes(root.resolve("out/D01.json"));
@@ -224,7 +224,7 @@ class PipelineEndToEndTest {
 
         assertThat(live("--mode=record-missing", "--only=D02")).isEqualTo(PipelineLauncher.EXIT_OK);
 
-        assertThat(files("out")).containsExactly("D02.json");
+        assertThat(outputs()).containsExactly("D02.json");
         assertThat(gemini.requests()).isEqualTo(1);
     }
 
@@ -232,7 +232,7 @@ class PipelineEndToEndTest {
     void onlyFindsAStretchDocumentWithoutIncludeStretch() throws Exception {
         gemini.always(goodAnswer());
         assertThat(live("--mode=record-missing", "--only=S01")).isEqualTo(PipelineLauncher.EXIT_OK);
-        assertThat(files("out")).containsExactly("S01.json");
+        assertThat(outputs()).containsExactly("S01.json");
     }
 
     @Test
@@ -248,7 +248,7 @@ class PipelineEndToEndTest {
 
         assertThat(live("--mode=record-missing", "--include-stretch")).isEqualTo(PipelineLauncher.EXIT_OK);
 
-        assertThat(files("out")).containsExactly("D01.json", "D02.json", "D03.json", "S01.json", "S03.json");
+        assertThat(outputs()).containsExactly("D01.json", "D02.json", "D03.json", "S01.json", "S03.json");
         assertThat(gemini.requests()).isEqualTo(4);
         assertThat(files("fixtures")).doesNotContain("S03");
         assertThat(stdout()).contains("5 ok, 0 failed, 1 unsupported").contains("S03  OK  -")
@@ -260,7 +260,7 @@ class PipelineEndToEndTest {
     void aDocumentWithoutTextIsFlaggedUnsupportedInStrictReplayWithoutAModelOrAFixture() throws Exception {
         assertThat(pipeline(NoProviderAllowed.class, "--only=S03")).isEqualTo(PipelineLauncher.EXIT_OK);
 
-        assertThat(files("out")).containsExactly("S03.json");
+        assertThat(outputs()).containsExactly("S03.json");
         assertThat(root.resolve("fixtures")).doesNotExist();
         assertUnsupportedOutput("S03");
         JsonNode meta = json("out-meta/S03.json");
@@ -276,7 +276,7 @@ class PipelineEndToEndTest {
 
         assertThat(live("--mode=record-missing")).isEqualTo(PipelineLauncher.EXIT_OK);
 
-        assertThat(files("out")).containsExactly("D01.json", "D02.json", "D03.json", "D04.json");
+        assertThat(outputs()).containsExactly("D01.json", "D02.json", "D03.json", "D04.json");
         assertThat(gemini.requests()).isEqualTo(3);
         assertUnsupportedOutput("D04");
     }
@@ -296,10 +296,30 @@ class PipelineEndToEndTest {
     }
 
     @Test
+    void everyRunComparesAllOutputsAndWritesDuplicatesJson() throws Exception {
+        // D01, D02 and D03 are the same text with the same answer: the same case, reported three times.
+        gemini.always(goodAnswer());
+        assertThat(live("--mode=record-missing")).isEqualTo(PipelineLauncher.EXIT_OK);
+
+        JsonNode duplicates = json("out/duplicates.json");
+        assertThat(com.caseintake.duplicates.DuplicateDetector.problems(duplicates)).isEmpty();
+        assertThat(duplicates.get("groups")).singleElement().satisfies(g -> {
+            assertThat(g.get("document_ids")).extracting(JsonNode::asText).containsExactly("D01", "D02", "D03");
+            assertThat(g.get("reason").asText()).contains("same patient (").contains("same suspect drug (");
+        });
+        assertThat(stdout()).contains("duplicates: 1 group among 3 outputs, written to out/duplicates.json");
+
+        // A run over one document still compares it with the others, and replay rewrites the file byte for byte.
+        byte[] before = Files.readAllBytes(root.resolve("out/duplicates.json"));
+        assertThat(pipeline(NoProviderAllowed.class, "--only=D02")).isEqualTo(PipelineLauncher.EXIT_OK);
+        assertThat(Files.readAllBytes(root.resolve("out/duplicates.json"))).isEqualTo(before);
+    }
+
+    @Test
     void stretchDocumentsAreLeftOutByDefault() throws Exception {
         gemini.always(goodAnswer());
         live("--mode=record-missing");
-        assertThat(files("out")).doesNotContain("S01.json");
+        assertThat(outputs()).doesNotContain("S01.json");
     }
 
     // --- limits and retries through the real pipeline ---
@@ -324,7 +344,7 @@ class PipelineEndToEndTest {
 
         assertThat(code).isEqualTo(PipelineLauncher.EXIT_FAILED);
         assertThat(gemini.requests()).isEqualTo(2);
-        assertThat(files("out")).containsExactly("D01.json", "D02.json");
+        assertThat(outputs()).containsExactly("D01.json", "D02.json");
         assertThat(json("out-meta/D03.json").path("problems").get(0).asText()).contains("daily token budget");
         assertThat(files("fixtures")).containsExactly("D01", "D02");
     }
@@ -355,7 +375,7 @@ class PipelineEndToEndTest {
         assertThat(Files.readAllBytes(root.resolve("fixtures/D01/extract/selected.json"))).isEqualTo(selectedBefore);
         assertThat(json("out-meta/D01.json").path("status").asText()).isEqualTo("failed");
         assertThat(json("out-meta/D01.json").path("output_written").asBoolean()).isFalse();
-        assertThat(files("out")).containsExactly("D01.json", "D02.json", "D03.json"); // no temporary files left
+        assertThat(outputs()).containsExactly("D01.json", "D02.json", "D03.json"); // no temporary files left
     }
 
     @Test
@@ -430,6 +450,11 @@ class PipelineEndToEndTest {
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    /** The extraction outputs in out/, without duplicates.json. */
+    private List<String> outputs() throws IOException {
+        return files("out").stream().filter(f -> !f.equals("duplicates.json")).toList();
     }
 
     private List<String> files(String dir) throws IOException {

@@ -392,7 +392,7 @@ describe('loading, errors and odd data', () => {
     const t02 = structuredClone(details.T02);
     t02.run = { ...t02.run, status: 'failed', problems: ['the model did not answer'] };
     t02.recording = {
-      ...t02.recording,
+      ...t02.recording!,
       usable: false,
       drift: ['the catalog changed since recording'],
       problems: ['attempt-0001.json cannot be read'],

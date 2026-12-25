@@ -1,0 +1,12 @@
+{
+  "format": "case-intake-document-status/1",
+  "document_id": "S04",
+  "status": "ok",
+  "output_written": true,
+  "mode": "replay",
+  "source": "replayed",
+  "fixture": "S04/extract/attempt-0001.json",
+  "catalog_version": "1.0",
+  "notes": [],
+  "problems": []
+}

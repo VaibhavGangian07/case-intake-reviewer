@@ -13,9 +13,10 @@ import java.util.Optional;
  * @param unsupported   selected documents with no text version: never sent to the model, written as
  *                      {@code unsupported_format} with no cases, and listed in {@code documents} too
  * @param setupProblems why the run could not start or had to stop (exit code 2)
+ * @param duplicates    what became of {@code out/duplicates.json}; null when the run did not get that far
  */
 public record PipelineReport(String mode, List<DocumentReport> documents, List<String> unsupported,
-                             List<String> setupProblems) {
+                             List<String> setupProblems, String duplicates) {
 
     public enum Status {
         /** Output written. */
@@ -37,7 +38,7 @@ public record PipelineReport(String mode, List<DocumentReport> documents, List<S
     }
 
     public static PipelineReport setupFailure(String mode, String problem) {
-        return new PipelineReport(mode, List.of(), List.of(), List.of(problem));
+        return new PipelineReport(mode, List.of(), List.of(), List.of(problem), null);
     }
 
     public int exitCode() {
@@ -63,6 +64,7 @@ public record PipelineReport(String mode, List<DocumentReport> documents, List<S
             d.notes().forEach(n -> lines.add("      note: " + n));
             d.problems().forEach(p -> lines.add("      problem: " + p));
         }
+        if (duplicates != null) lines.add("duplicates: " + duplicates);
         setupProblems.forEach(p -> lines.add("setup error: " + p));
         return lines;
     }

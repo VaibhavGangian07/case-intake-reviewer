@@ -1,25 +1,56 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 
-/** A highlighted range of the text, in UTF-16 units (see review/offsets.ts). */
+/** A quote of one field, as a range of the text in UTF-16 units (see review/offsets.ts). */
 export interface Highlight {
   start: number;
   end: number;
+  fieldId: string;
+  /** The quote's index in the field's provenance. */
+  quote: number;
+}
+
+/** One quote of one field. */
+export interface QuoteRef {
+  fieldId: string;
+  quote: number;
 }
 
 interface Props {
   text: string;
+  /** Every quote that can be shown, of every field. */
   highlights: Highlight[];
-  /** The highlight to emphasise and scroll into view, by index in `highlights`; null for none. */
-  active: number | null;
+  /** The field whose quotes stand out; the others are shown faintly. */
+  selectedFieldId: string | null;
+  /** The quote to emphasise and scroll into view; null for none. */
+  active: QuoteRef | null;
   /** Changes whenever the reviewer asks to see a quote, so that asking again scrolls to it again. */
   scrollRequest: number;
+  /** A highlight was clicked: select its field. */
+  onPick?: (quote: QuoteRef) => void;
+  /** A field's label, for the hint on its highlights. */
+  labelOf?: (fieldId: string) => string;
+}
+
+const same = (a: QuoteRef | null, b: QuoteRef) => a !== null && a.fieldId === b.fieldId && a.quote === b.quote;
+
+/**
+ * Which quote a click on a piece of text means. Overlapping quotes share pieces: the shortest, most specific one
+ * wins, and clicking again where the current quote is moves on to the next one under the pointer.
+ */
+export function pickQuote(covering: Highlight[], current: QuoteRef | null): QuoteRef | null {
+  if (covering.length === 0) return null;
+  const order = [...covering].sort((a, b) => a.end - a.start - (b.end - b.start) || a.start - b.start);
+  const at = order.findIndex((h) => same(current, h));
+  const next = order[at < 0 ? 0 : (at + 1) % order.length];
+  return { fieldId: next.fieldId, quote: next.quote };
 }
 
 /**
- * Splits the text at every highlight boundary, so overlapping quotes still render as one pass over the text. Each
- * piece is marked if any highlight covers it, and active if the active highlight does.
+ * Splits the text at every highlight boundary, so overlapping quotes still render as one pass over the text. A piece
+ * is marked if any quote covers it: strongly when a quote of the selected field does, faintly otherwise.
  */
-function pieces(text: string, highlights: Highlight[], active: number | null): ReactNode[] {
+function pieces(text: string, props: Props): ReactNode[] {
+  const { highlights, selectedFieldId, active, onPick, labelOf } = props;
   const cuts = new Set<number>([0, text.length]);
   highlights.forEach((h) => {
     if (h.end > h.start) {
@@ -32,18 +63,30 @@ function pieces(text: string, highlights: Highlight[], active: number | null): R
   let firstActive = true;
   for (let i = 0; i < points.length - 1; i++) {
     const [from, to] = [points[i], points[i + 1]];
-    const covering = highlights.map((h, n) => (h.start <= from && to <= h.end ? n : -1)).filter((n) => n >= 0);
+    const covering = highlights.filter((h) => h.start <= from && to <= h.end && h.end > h.start);
     const piece = text.slice(from, to);
     if (covering.length === 0) {
       out.push(piece);
       continue;
     }
-    const isActive = active !== null && covering.includes(active);
+    const isActive = covering.some((h) => same(active, h));
+    const ofSelected = covering.some((h) => h.fieldId === selectedFieldId);
+    const labels = [...new Set(covering.map((h) => labelOf?.(h.fieldId) ?? h.fieldId))];
+    const pick = (e: MouseEvent) => {
+      // A reviewer selecting text to copy it is not choosing a field.
+      if ((globalThis.getSelection?.()?.toString() ?? '') !== '') return;
+      e.preventDefault();
+      const chosen = pickQuote(covering, active);
+      if (chosen) onPick?.(chosen);
+    };
     out.push(
       <mark
         key={from}
-        className={isActive ? 'quote is-active' : 'quote'}
+        className={`${ofSelected ? 'quote' : 'quote-other'}${isActive ? ' is-active' : ''}${onPick ? ' is-pickable' : ''}`}
         data-active-start={isActive && firstActive ? '' : undefined}
+        data-fields={covering.map((h) => h.fieldId).join(' ')}
+        title={onPick ? `Evidence for ${labels.join(', ')}. Click to select.` : undefined}
+        onClick={onPick ? pick : undefined}
       >
         {piece}
       </mark>,
@@ -53,8 +96,9 @@ function pieces(text: string, highlights: Highlight[], active: number | null): R
   return out;
 }
 
-export function SourceText({ text, highlights, active, scrollRequest }: Props) {
+export function SourceText(props: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const { scrollRequest } = props;
 
   useEffect(() => {
     const mark = container.current?.querySelector('[data-active-start]');
@@ -65,9 +109,10 @@ export function SourceText({ text, highlights, active, scrollRequest }: Props) {
   }, [scrollRequest]);
 
   return (
-    // Focusable so the text scrolls by keyboard; the section around it names it ("Document text").
+    // Focusable so the text scrolls by keyboard; the section around it names it ("Document text"). Highlights are
+    // not tab stops (a long report has hundreds): the field list, and its shortcuts, reach every quote by keyboard.
     <div className="source-text" ref={container} tabIndex={0}>
-      {pieces(text, highlights, active)}
+      {pieces(props.text, props)}
     </div>
   );
 }

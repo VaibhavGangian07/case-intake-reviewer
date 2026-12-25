@@ -67,6 +67,8 @@ const allStates: DocumentDetail = {
   id: 'T01',
   title: 'A report with every state',
   stretch: false,
+  text_available: true,
+  source_file: null,
   text: emojiText,
   output: {
     document_id: 'T01',
@@ -164,12 +166,14 @@ export const summaries: DocumentSummary[] = Object.values(details).map((d) => ({
   id: d.id,
   title: d.title,
   stretch: false,
+  text_available: d.text_available,
+  source_file: d.source_file,
   case_count: d.output ? d.output.cases.length : null,
   flags: d.output ? d.output.flags : null,
   output_status: d.output_status,
   run_status: d.run.status,
-  recording_usable: d.recording.usable,
-  drift: d.recording.drift.length > 0,
+  recording_usable: d.recording?.usable ?? false,
+  drift: (d.recording?.drift.length ?? 0) > 0,
 }));
 
 type Route = unknown | ((url: string) => Response | Promise<Response>);
@@ -187,6 +191,7 @@ export function mockApi(overrides: Record<string, Route> = {}) {
     '/api/health': { status: 'ok', catalog_version: '9.9', documents: summaries.length },
     '/api/catalog': catalog,
     '/api/documents': summaries,
+    '/api/duplicates': { status: 'valid', problems: [], groups: [] },
     ...Object.fromEntries(Object.values(details).map((d) => [`/api/documents/${d.id}`, d])),
     ...overrides,
   };

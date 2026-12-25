@@ -68,9 +68,14 @@ public final class ReviewViews {
     public record Recording(String fixture, boolean usable, List<String> drift, List<String> problems) {
     }
 
-    /** One entry of {@code GET /api/documents}. {@code case_count} and {@code flags} are null without an output. */
+    /**
+     * One entry of {@code GET /api/documents}. {@code case_count} and {@code flags} are null without an output.
+     * Without a text version, {@code text_available} is false, {@code source_file} names the file the document exists
+     * as (its title too), and {@code recording_usable} is false: such a document is never sent to the model.
+     */
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record DocumentSummary(String id, String title, boolean stretch, Integer caseCount, List<String> flags,
+    public record DocumentSummary(String id, String title, boolean stretch, boolean textAvailable, String sourceFile,
+                                  Integer caseCount, List<String> flags,
                                   OutputStatus outputStatus, String runStatus, boolean recordingUsable,
                                   boolean drift) {
     }
@@ -81,9 +86,13 @@ public final class ReviewViews {
      * index UTF-16 code units, where a character outside the Basic Multilingual Plane (an emoji, say) takes two, so
      * a client must convert offsets before slicing or highlighting {@code text}. In the supplied documents every
      * character is ASCII and the two counts agree, but a client should not rely on that.
+     *
+     * <p>Without a text version ({@code text_available} false), {@code text} and {@code recording} are null: the
+     * document's file is never read, and it is never sent to the model.
      */
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record DocumentDetail(String id, String title, boolean stretch, String text, JsonNode output,
+    public record DocumentDetail(String id, String title, boolean stretch, boolean textAvailable, String sourceFile,
+                                 String text, JsonNode output,
                                  OutputStatus outputStatus, List<Problem> outputProblems, RunStatus run,
                                  Recording recording) {
     }
@@ -91,6 +100,44 @@ public final class ReviewViews {
     /** {@code GET /api/health}. */
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Health(String status, String catalogVersion, int documents) {
+    }
+
+    /**
+     * {@code out/duplicates.json} as written, judged against schema/duplicates.schema.json, with how each pair of
+     * documents in a group compares by the current outputs. The file is never changed; the comparison is beside it.
+     *
+     * @param status   {@code valid}, {@code missing} (no file: duplicates not detected yet) or {@code malformed}
+     * @param problems why the file is malformed, or what in it does not match the documents
+     */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record Duplicates(String status, List<String> problems, List<DuplicateGroup> groups) {
+    }
+
+    /** A group as the file lists it, and the comparison of each pair of its documents. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record DuplicateGroup(List<String> documentIds, String confidence, String reason, List<CasePair> pairs) {
+    }
+
+    /**
+     * The two cases of two documents that best match. {@code supported}: whether the current outputs still meet the
+     * duplicate rules (false when an output changed after the file was written, or the file was edited by hand).
+     */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record CasePair(CaseSide first, CaseSide second, boolean supported, String confidence,
+                           List<FieldPair> fields) {
+    }
+
+    /** A case of a document: the UI loads the document for its text and the case's values and quotes. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record CaseSide(String documentId, String title, int caseIndex, String label) {
+    }
+
+    /**
+     * How one catalog field compares: {@code same}, {@code overlap} (lists sharing some items), {@code different},
+     * {@code only_first}, {@code only_second} or {@code neither} (no value extracted on either side).
+     */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record FieldPair(String fieldId, String agreement, List<String> shared) {
     }
 
     /** The body of every error response. */

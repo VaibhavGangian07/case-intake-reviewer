@@ -78,7 +78,13 @@ class ReplayCommittedRecordingsTest {
     void replayRebuildsTheCommittedOutputsOffline() throws IOException {
         assertThat(replay()).isEqualTo(PipelineLauncher.EXIT_OK);
 
-        assertThat(stdout()).contains("pipeline (replay): 8 ok, 0 failed");
+        assertThat(stdout()).contains("pipeline (replay): 12 ok, 0 failed, 1 unsupported");
+        // The same files as committed, duplicates.json included, so replay.sh reproduces out/ exactly.
+        try (var replayed = Files.list(root.resolve("out")); var committed = Files.list(REPO.resolve("out"))) {
+            assertThat(replayed.map(p -> p.getFileName().toString()).sorted().toList())
+                    .isEqualTo(committed.map(p -> p.getFileName().toString()).sorted().toList());
+        }
+        assertThat(json(root.resolve("out/duplicates.json"))).isEqualTo(json(REPO.resolve("out/duplicates.json")));
         for (String id : CORE) {
             assertThat(json(root.resolve("out/" + id + ".json"))).as(id).isEqualTo(committed(id));
             JsonNode meta = json(root.resolve("out-meta/" + id + ".json"));
@@ -195,7 +201,7 @@ class ReplayCommittedRecordingsTest {
 
         assertThat(replay()).isEqualTo(PipelineLauncher.EXIT_FAILED);
 
-        assertThat(stderr()).contains("pipeline (replay): 7 ok, 1 failed").contains("no recording is selected for D03/extract");
+        assertThat(stderr()).contains("pipeline (replay): 11 ok, 1 failed, 1 unsupported").contains("no recording is selected for D03/extract");
         assertThat(root.resolve("out/D03.json")).doesNotExist();
         assertThat(json(root.resolve("out-meta/D03.json")).path("status").asText()).isEqualTo("failed");
         assertThat(json(root.resolve("out/D01.json"))).isEqualTo(committed("D01"));
@@ -215,7 +221,8 @@ class ReplayCommittedRecordingsTest {
     // --- helpers ---
 
     private int replay(String... args) {
-        List<String> all = new ArrayList<>(List.of("--root=" + root, "--mode=replay"));
+        // As replay.sh runs it: the committed out/ includes the stretch documents.
+        List<String> all = new ArrayList<>(List.of("--root=" + root, "--mode=replay", "--include-stretch"));
         all.addAll(List.of(args));
         return PipelineLauncher.launch(all.toArray(String[]::new), new PrintStream(out, true, StandardCharsets.UTF_8),
                 new PrintStream(err, true, StandardCharsets.UTF_8), NoProviderAllowed.class);

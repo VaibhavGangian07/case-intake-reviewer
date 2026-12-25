@@ -167,7 +167,7 @@ narrative, and the output reports a `conflict` with both quotes instead of choos
 - **Bounded calls.** Requests per minute and tokens per day are limited, retries are bounded with exponential backoff,
   and a server's Retry-After is honoured up to a cap. The numbers in `application.yml` are starting values, not
   confirmed account quotas.
-- **A read-only API.** Four GET endpoints serve the committed files as they are, with the API's own judgement beside
+- **A read-only API.** Five GET endpoints serve the committed files as they are, with the API's own judgement beside
   them: output `valid`, `invalid` (with each contract problem), `malformed` or `missing`; the last run's status; and
   recording drift. It never calls the model or writes a file, and messages it passes on are stripped of local paths.
 - **A catalog-driven review UI.** The UI converts code-point offsets to JavaScript's UTF-16 indexes before slicing,
@@ -176,7 +176,16 @@ narrative, and the output reports a `conflict` with both quotes instead of choos
   plus `missing` (a catalog field the output lacks) and `invalid` (a field the API reports a problem with).
 - **A document the pipeline cannot read is flagged, not guessed.** A selected document with no `.txt` version gets
   `unsupported_format` and no cases, without a model call, as the brief's output rules require. Only the stretch
-  document S03 is like this, so the committed core outputs do not include it.
+  document S03 is like this. The API lists it with `text_available: false` and its file name (`S03.pdf`) instead of
+  text, and the UI shows why there is nothing to review. The PDF is never read and no text is made up for it.
+- **Duplicates by rule, not by model.** Two cases in two documents are the same case when no patient detail differs
+  and at least two agree, the drug's name agrees with no different start of treatment, a reaction agrees, and there
+  is more than age and sex to go on: three patient details, or a date of the drug or the event. Only values both
+  documents extracted count; `unknown` and `conflict` neither confirm nor rule out. The sections come from the
+  catalog and configuration, never field ids. The rule is deterministic and replayed with the outputs. It is built
+  against the trap in the stretch set: D01 and S04 share drug, dose, reaction, age and sex but are two patients
+  (different initials and treatment dates), so they must not be grouped. The groups only point at the outputs:
+  nothing is merged or removed, and the UI shows each pair field by field with its quotes.
 - **One server for the review app.** `start.sh` serves the built UI as static files from the same Spring Boot server
   as the API, so there is one process, one port and no CORS.
 
@@ -416,7 +425,7 @@ Core requirements: all deliverables are present. Limitations:
 - **Known extraction weaknesses** in the unscored documents: D04's baby initials and start date, D07's missing
   multivitamin and possibly over-assigned seriousness (see above).
 - **No PDF reading.** The pipeline reads only `.txt` files. A document without one (S03) is flagged
-  `unsupported_format` rather than read with a vision model, and the UI lists only documents that have text.
+  `unsupported_format` rather than read with a vision model. The UI lists it, without text.
 - **Document titles in the UI** are the email `Subject:` line when there is one, else the first line of the text, so
   several letters show the hospital's name as their title.
 - **Scripts need bash** (Linux, macOS, or Git Bash/WSL on Windows), Java 21 and Node.js 22.12 or later. The first
@@ -424,14 +433,25 @@ Core requirements: all deliverables are present. Limitations:
 - **`replay.sh` rewrites `out/` and `out-meta/` in place**, also with another catalog; `git restore out out-meta`
   undoes a trial run.
 
-Optional stretch items, not done:
+Optional stretch items:
 
-- the stretch documents: S01, S02 and S04 have no recordings or committed outputs. S03 gets `unsupported_format`
-  when selected (the core rule above), but no committed output, as the stretch item is not attempted;
-- duplicate detection (`out/duplicates.json`) and the side-by-side duplicate view;
-- review actions over `PATCH /api/documents/{id}/cases/{caseIndex}/fields/{fieldId}` and per-document progress (the
-  UI and API are read-only);
-- selecting a field by clicking its highlighted quote, and keyboard shortcuts for next/previous field, accept and
-  reject (the UI has field-to-evidence navigation, quote stepping and "Back to field", but not these).
+- **done:** clicking a highlighted quote selects its field; keyboard shortcuts for next and previous field, quote and
+  case, with a visible list. The accept and reject keys are not implemented, because review actions are not (below).
+- **done:** duplicate detection (`out/duplicates.json`), its API and the side-by-side view. It finds one group, S01
+  and S02 (high confidence: same initials, age, sex, drug, dose, route, start and onset dates; the reporter and report
+  date differ, as they should for two reports). D01 and S04 (same age, sex, drug, dose and reaction, different
+  patients) are correctly not grouped.
+- **done:** the stretch documents were recorded like the core ones and `replay.sh` replays all twelve. S02 and S04
+  are complete with every quote grounded, and S03 is `unsupported_format` with no cases. S01 needed a second call.
+  In the first (`attempt-0001`, kept as history), the model backed its suspect-drug criterion only with a quote
+  stitched from two passages with "...", which is not in the text, so evidence verification refused the case and
+  flagged why. With approval S01 was sampled once more, with the same prompt and the same rules (`attempt-0002`,
+  selected). That answer quotes every criterion verbatim, so the case was accepted on its own evidence. This is the
+  sampling variance described under the prompt evaluation, not a change in the pipeline.
+- **not implemented, by choice:** review actions (accept, reject or edit each field over
+  `PATCH /api/documents/{id}/cases/{caseIndex}/fields/{fieldId}`, edited values marked, progress per document) and
+  their accept and reject keys. They need a write path and stored review state beside the committed outputs; for this
+  submission a stable, reproducible, read-only application came first. There is no PATCH endpoint, no review state
+  and no editing in the UI: the API answers PATCH with 404 or 405, and the field controls stay read-only.
 
 No screen recording is included.

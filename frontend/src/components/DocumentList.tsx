@@ -17,7 +17,7 @@ function caseCountText(count: number | null): string {
 function warnings(d: DocumentSummary): string[] {
   const w: string[] = [];
   if (d.run_status !== 'ok') w.push(`run ${d.run_status}`);
-  if (!d.recording_usable) w.push('recording not usable');
+  if (d.text_available && !d.recording_usable) w.push('recording not usable');
   if (d.drift) w.push('drift');
   return w;
 }

@@ -84,8 +84,9 @@ bounded; the numbers are in `backend/src/main/resources/application.yml` and can
 
 A selected document that has no `.txt` version is never sent to the model: its output is `unsupported_format` in
 `flags` and no cases, in every mode. Among the supplied documents only the stretch S03 (an image-only PDF) is like
-this, so it is written only with `--include-stretch` or `--only=S03`. The stretch documents S01, S02 and S04 have no
-recordings: replaying them fails, and recording them needs a key.
+this, so it is written only with `--include-stretch` or `--only=S03`. The stretch documents S01, S02 and S04 are
+recorded like the core ones, and `replay.sh` replays all twelve (`--include-stretch`). The UI lists S03 by its file
+name and explains that it has no text to review.
 
 ## Provider, model and stack
 
@@ -113,8 +114,21 @@ Main components (`backend/src/main/java/com/caseintake/`):
 |---|---|
 | `GET /api/health` | status, catalog version, document count |
 | `GET /api/catalog` | the catalog file, as is |
-| `GET /api/documents` | each document's id, title, case count, flags and output status |
-| `GET /api/documents/{id}` | the text, the output exactly as committed, and its status: `valid`, `invalid` (with each problem), `malformed` or `missing`; the last run's status; recording drift |
+| `GET /api/documents` | each document's id, title, case count, flags and output status, and whether it has a text version |
+| `GET /api/documents/{id}` | the text (null for a document without a text version, such as S03), the output exactly as committed, and its status: `valid`, `invalid` (with each problem), `malformed` or `missing`; the last run's status; recording drift |
+| `GET /api/duplicates` | `out/duplicates.json` as written (`valid`, `missing` or `malformed`), and for each group the best-matching cases of each pair of its documents, whether the current outputs still meet the duplicate rules, and how every catalog field compares |
+
+The API is read-only. The stretch item "review actions" (accept, reject or edit a field over
+`PATCH /api/documents/{id}/cases/{caseIndex}/fields/{fieldId}`) is not implemented; see NOTES.md.
+
+Every pipeline run ends by comparing all outputs in `out/` and writing `out/duplicates.json`
+(`schema/duplicates.schema.json`), without a model call. Documents are grouped when their cases have the same patient,
+the same suspect drug and the same reaction, judged on the catalog's `patient`, `drug` and `event` sections
+(`app.duplicates.*` in `application.yml`); see NOTES.md for the rules.
+
+In the UI, a highlighted quote in the text selects its field, and these keys work outside text boxes: `j` / `k` next
+and previous field, `]` / `[` next and previous quote, `.` / `,` next and previous case, `Esc` clears the selection,
+`?` lists the shortcuts. Duplicate groups are listed in the sidebar and open side by side.
 
 Provenance `start` and `end` count Unicode code points, as in the output schema; the UI converts them to JavaScript
 string indexes before highlighting.

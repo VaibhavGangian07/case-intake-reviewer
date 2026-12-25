@@ -23,6 +23,11 @@ final class CommittedData {
 
     static final JsonMapper JSON = JsonMapper.builder().build();
     static final List<String> CORE = List.of("D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08");
+    /** The stretch documents with a committed output: the API lists them after the core ones. */
+    static final List<String> STRETCH = List.of("S01", "S02", "S03", "S04");
+    /** The one supplied document without a text version (an image-only PDF). */
+    static final String NO_TEXT = "S03";
+    static final List<String> LISTED = java.util.stream.Stream.concat(CORE.stream(), STRETCH.stream()).toList();
     private static final List<String> FOLDERS = List.of("documents", "catalog", "out", "out-meta", "fixtures");
 
     private CommittedData() {

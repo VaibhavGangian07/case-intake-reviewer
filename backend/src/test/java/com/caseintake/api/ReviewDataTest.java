@@ -1,7 +1,11 @@
 package com.caseintake.api;
 
+import com.caseintake.api.ReviewViews.CasePair;
 import com.caseintake.api.ReviewViews.DocumentDetail;
 import com.caseintake.api.ReviewViews.DocumentSummary;
+import com.caseintake.api.ReviewViews.DuplicateGroup;
+import com.caseintake.api.ReviewViews.Duplicates;
+import com.caseintake.api.ReviewViews.FieldPair;
 import com.caseintake.api.ReviewViews.OutputStatus;
 import com.caseintake.api.ReviewViews.Problem;
 import com.caseintake.api.ReviewViews.RunStatus;
@@ -21,7 +25,10 @@ import java.util.Map;
 import java.util.Set;
 
 import static com.caseintake.api.CommittedData.CORE;
+import static com.caseintake.api.CommittedData.LISTED;
+import static com.caseintake.api.CommittedData.NO_TEXT;
 import static com.caseintake.api.CommittedData.JSON;
+import static com.caseintake.api.CommittedData.STRETCH;
 import static com.caseintake.api.CommittedData.json;
 import static com.caseintake.api.CommittedData.text;
 import static com.caseintake.api.CommittedData.write;
@@ -45,16 +52,17 @@ class ReviewDataTest {
     // --- the committed data ---
 
     @Test
-    void theCommittedDataServesEveryCoreDocumentAsValidWithItsRecording() {
+    void theCommittedDataServesEveryDocumentAsValidWithItsRecording() {
         List<DocumentSummary> list = data.list();
 
-        assertThat(list).extracting(DocumentSummary::id).containsExactlyElementsOf(CORE);
+        assertThat(list).extracting(DocumentSummary::id).containsExactlyElementsOf(LISTED);
         assertThat(list).allSatisfy(d -> {
             assertThat(d.outputStatus()).isEqualTo(OutputStatus.VALID);
             assertThat(d.runStatus()).isEqualTo("ok");
-            assertThat(d.recordingUsable()).isTrue();
+            assertThat(d.recordingUsable()).isEqualTo(!d.id().equals(NO_TEXT));
+            assertThat(d.textAvailable()).isEqualTo(!d.id().equals(NO_TEXT));
             assertThat(d.drift()).isFalse();
-            assertThat(d.stretch()).isFalse();
+            assertThat(d.stretch()).isEqualTo(STRETCH.contains(d.id()));
             JsonNode out = json(root.resolve("out/" + d.id() + ".json"));
             assertThat(d.caseCount()).isEqualTo(out.get("cases").size());
             assertThat(d.flags()).containsExactlyElementsOf(strings(out.get("flags")));
@@ -182,7 +190,7 @@ class ReviewDataTest {
     void theCatalogIsServedAsTheFileHasIt() {
         assertThat(data.catalogJson()).isEqualTo(json(root.resolve("catalog/field_catalog.json")));
         assertThat(data.health().catalogVersion()).isEqualTo(data.catalogJson().get("catalog_version").asText());
-        assertThat(data.health().documents()).isEqualTo(CORE.size());
+        assertThat(data.health().documents()).isEqualTo(LISTED.size());
     }
 
     @Test
@@ -206,7 +214,8 @@ class ReviewDataTest {
         assertThat(d.recording().drift())
                 .anyMatch(n -> n.startsWith("the catalog changed since recording"))
                 .contains("the prompt changed since recording");
-        assertThat(changed.list()).allSatisfy(s -> assertThat(s.drift()).isTrue());
+        assertThat(changed.list()).filteredOn(DocumentSummary::textAvailable)
+                .allSatisfy(s -> assertThat(s.drift()).isTrue());
         assertThat(changed.list()).filteredOn(s -> s.caseCount() > 0)
                 .allSatisfy(s -> assertThat(s.outputStatus()).isEqualTo(OutputStatus.INVALID));
     }
@@ -326,7 +335,10 @@ class ReviewDataTest {
     // --- which documents, and read-only ---
 
     @Test
-    void aStretchDocumentIsListedOnceThePipelineHasWrittenForIt() {
+    void aStretchDocumentIsListedOnceThePipelineHasWrittenForIt() throws IOException {
+        Files.delete(root.resolve("out/S01.json"));
+        Files.delete(root.resolve("out-meta/S01.json"));
+        Files.delete(root.resolve("fixtures/S01/extract/selected.json"));
         assertThat(data.list()).extracting(DocumentSummary::id).doesNotContain("S01");
 
         write(root.resolve("out-meta/S01.json"), text(root.resolve("out-meta/D01.json")).replace("D01", "S01"));
@@ -338,8 +350,47 @@ class ReviewDataTest {
     }
 
     @Test
+    void aDocumentWithoutTextIsServedWithItsFileNameItsOutputAndNoText() {
+        DocumentSummary s03 = summary(NO_TEXT);
+        assertThat(s03.textAvailable()).isFalse();
+        assertThat(s03.sourceFile()).isEqualTo("S03.pdf");
+        assertThat(s03.title()).isEqualTo("S03.pdf");
+        assertThat(s03.stretch()).isTrue();
+        assertThat(s03.caseCount()).isZero();
+        assertThat(s03.flags()).containsExactly("unsupported_format");
+        assertThat(s03.outputStatus()).isEqualTo(OutputStatus.VALID);
+        assertThat(s03.recordingUsable()).isFalse();
+
+        DocumentDetail d = data.document(NO_TEXT);
+        assertThat(d.text()).isNull();
+        assertThat(d.recording()).isNull();
+        assertThat(d.output()).isEqualTo(json(root.resolve("out/S03.json")));
+        assertThat(d.run().status()).isEqualTo("ok");
+        // A document with text says so, and names no other file.
+        assertThat(data.document("D01").textAvailable()).isTrue();
+        assertThat(data.document("D01").sourceFile()).isNull();
+    }
+
+    @Test
+    void theOutputOfADocumentWithoutTextMustBeFlaggedUnsupportedWithNoCases() {
+        write(root.resolve("out/S03.json"), text(root.resolve("out/D01.json")).replace("\"D01\"", "\"S03\""));
+
+        DocumentDetail d = data.document(NO_TEXT);
+        assertThat(d.outputStatus()).isEqualTo(OutputStatus.INVALID);
+        assertThat(d.outputProblems()).extracting(Problem::path).contains("/flags", "/cases");
+        assertThat(d.text()).isNull();
+    }
+
+    @Test
+    void aStretchDocumentWithoutTextIsListedOnlyOnceThePipelineHasWrittenForIt() throws IOException {
+        Files.delete(root.resolve("out/S03.json"));
+        Files.delete(root.resolve("out-meta/S03.json"));
+        assertThat(data.list()).extracting(DocumentSummary::id).doesNotContain(NO_TEXT);
+    }
+
+    @Test
     void anUnknownIdIsNotFoundAndCannotReachOtherFiles() {
-        for (String id : List.of("D99", "../catalog/field_catalog", "d01", "", "S03")) {
+        for (String id : List.of("D99", "../catalog/field_catalog", "d01", "", "S03.pdf", "s03")) {
             assertThatThrownBy(() -> data.document(id)).isInstanceOf(ReviewData.NotFoundException.class);
         }
     }
@@ -351,6 +402,86 @@ class ReviewDataTest {
         data.catalogJson();
         data.list();
         CORE.forEach(data::document);
+        assertThat(CommittedData.snapshot(root)).isEqualTo(before);
+    }
+
+    // --- duplicates ---
+
+    /** D09: a second report of D01's case, word for word, so the two describe the same patient, drug and reaction. */
+    private void addSecondReportOfD01() throws IOException {
+        Files.copy(root.resolve("documents/D01.txt"), root.resolve("documents/D09.txt"));
+        String output = CommittedData.text(root.resolve("out/D01.json")).replace("\"D01\"", "\"D09\"");
+        CommittedData.write(root.resolve("out/D09.json"), output);
+    }
+
+    private void writeDuplicates(String json) {
+        CommittedData.write(root.resolve("out/duplicates.json"), json);
+    }
+
+    @Test
+    void withoutADuplicatesFileTheDuplicatesAreMissing() throws IOException {
+        Files.deleteIfExists(root.resolve("out/duplicates.json"));
+        Duplicates d = data.duplicates();
+        assertThat(d.status()).isEqualTo("missing");
+        assertThat(d.groups()).isEmpty();
+    }
+
+    @Test
+    void aGroupComesWithTheMatchingCasesAndHowEveryFieldCompares() throws IOException {
+        addSecondReportOfD01();
+        writeDuplicates("{\"groups\":[{\"document_ids\":[\"D01\",\"D09\"],\"confidence\":\"high\",\"reason\":\"same\"}]}");
+
+        Duplicates d = data.duplicates();
+
+        assertThat(d.status()).isEqualTo("valid");
+        assertThat(d.problems()).isEmpty();
+        DuplicateGroup g = d.groups().get(0);
+        assertThat(g.documentIds()).containsExactly("D01", "D09");
+        assertThat(g.confidence()).isEqualTo("high");
+        assertThat(g.reason()).isEqualTo("same");
+        CasePair pair = g.pairs().get(0);
+        assertThat(pair.first().documentId()).isEqualTo("D01");
+        assertThat(pair.second().documentId()).isEqualTo("D09");
+        assertThat(pair.first().title()).isEqualTo("St Alder Infirmary");
+        assertThat(pair.supported()).isTrue();
+        assertThat(pair.confidence()).isEqualTo("high");
+        assertThat(pair.fields()).extracting(FieldPair::fieldId)
+                .containsExactlyElementsOf(com.caseintake.extraction.ExtractionFixtures.CATALOG.fields().stream()
+                        .map(com.caseintake.catalog.FieldDefinition::id).toList());
+        assertThat(pair.fields()).extracting(FieldPair::agreement).doesNotContain("different");
+    }
+
+    @Test
+    void aGroupTheOutputsDoNotSupportIsShownAsUnsupported() {
+        writeDuplicates("{\"groups\":[{\"document_ids\":[\"D01\",\"D02\"]}]}");
+        CasePair pair = data.duplicates().groups().get(0).pairs().get(0);
+        assertThat(pair.supported()).isFalse();
+        assertThat(pair.confidence()).isNull();
+        assertThat(pair.fields()).extracting(FieldPair::agreement).contains("different");
+    }
+
+    @Test
+    void aDuplicatesFileThatBreaksTheSchemaOrNamesUnknownDocumentsIsReported() {
+        writeDuplicates("{\"groups\":[{\"document_ids\":[\"D01\"]}]}");
+        assertThat(data.duplicates().status()).isEqualTo("malformed");
+        assertThat(data.duplicates().problems()).containsExactly("groups[0].document_ids must list at least two document ids");
+
+        writeDuplicates("not json");
+        assertThat(data.duplicates().status()).isEqualTo("malformed");
+
+        writeDuplicates("{\"groups\":[{\"document_ids\":[\"D01\",\"D99\"]}]}");
+        Duplicates d = data.duplicates();
+        assertThat(d.status()).isEqualTo("valid");
+        assertThat(d.problems()).containsExactly("no document 'D99'");
+        assertThat(d.groups().get(0).pairs()).isEmpty();
+    }
+
+    @Test
+    void readingDuplicatesWritesNothing() throws IOException {
+        addSecondReportOfD01();
+        writeDuplicates("{\"groups\":[{\"document_ids\":[\"D01\",\"D09\"]}]}");
+        Map<String, String> before = CommittedData.snapshot(root);
+        data.duplicates();
         assertThat(CommittedData.snapshot(root)).isEqualTo(before);
     }
 

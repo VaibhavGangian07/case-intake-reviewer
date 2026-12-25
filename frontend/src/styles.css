@@ -540,6 +540,21 @@ mark.quote.is-active {
   box-shadow: 0 0 0 2px var(--highlight-active);
 }
 
+/* Evidence of the other fields: faint, so the selected field's quotes stand out, but still there to click. */
+mark.quote-other {
+  background: transparent;
+  color: inherit;
+  border-bottom: 2px solid var(--highlight-active);
+}
+
+mark.is-pickable {
+  cursor: pointer;
+}
+
+mark.quote-other.is-pickable:hover {
+  background: var(--highlight);
+}
+
 /* --- fields --- */
 
 .fields-pane {
@@ -858,4 +873,153 @@ mark.quote.is-active {
   .fields-pane {
     overflow: visible;
   }
+}
+
+/* --- keyboard shortcuts --- */
+
+.shortcut-help {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.84rem;
+}
+
+.shortcut-help dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.4rem;
+}
+
+.shortcut-help dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.shortcut-help dt {
+  min-width: 2.5rem;
+}
+
+.shortcut-help dd {
+  margin: 0;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.35em;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  text-align: center;
+  background: var(--surface);
+}
+
+/* --- duplicates --- */
+
+.badge-agree-same {
+  color: var(--extracted);
+  background: var(--extracted-bg);
+}
+
+.badge-agree-overlap {
+  color: var(--missing);
+  background: var(--missing-bg);
+}
+
+.badge-agree-different {
+  color: var(--conflict);
+  background: var(--conflict-bg);
+}
+
+.badge-agree-only_first,
+.badge-agree-only_second,
+.badge-agree-neither {
+  color: var(--unknown);
+  background: var(--unknown-bg);
+}
+
+.duplicate-rule {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.duplicate-reason {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-muted);
+  font-size: 0.86rem;
+}
+
+.comparison {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.comparison-table th,
+.comparison-table td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.comparison-table thead th {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.comparison-section th {
+  padding-top: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.comparison-table tr.agree-different td {
+  background: var(--conflict-bg);
+}
+
+.comparison-table tr.is-selected th,
+.comparison-table tr.is-selected td {
+  box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent);
+}
+
+/* The comparison and the two texts scroll as one page; each text keeps a usable height and scrolls inside. */
+.duplicate-view {
+  overflow-y: auto;
+}
+
+.duplicate-view .comparison {
+  flex: none;
+}
+
+.duplicate-split {
+  flex: none;
+  height: 75vh;
+  min-height: 24rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.side-title {
+  margin: 0;
+  padding: 0 1.25rem 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
 }

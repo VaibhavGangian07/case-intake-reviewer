@@ -57,7 +57,7 @@ echo "Replaying the recorded extractions into out/ (no key, no network)..."
 cd "$ROOT"
 set +e
 # The key is removed from the environment, so even a mistake could not make a live call.
-env -u GEMINI_API_KEY java -jar "$JAR" pipeline --mode=replay ${catalog_args[@]+"${catalog_args[@]}"}
+env -u GEMINI_API_KEY java -jar "$JAR" pipeline --mode=replay --include-stretch ${catalog_args[@]+"${catalog_args[@]}"}
 status=$?
 set -e
 

@@ -33,7 +33,7 @@ class ServeFromWorkingDirectoryTest {
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/health")).build(),
                     HttpResponse.BodyHandlers.ofString());
             assertThat(health.statusCode()).as(health.body()).isEqualTo(200);
-            assertThat(health.body()).contains("\"status\":\"ok\"", "\"documents\":8");
+            assertThat(health.body()).contains("\"status\":\"ok\"", "\"documents\":" + CommittedData.LISTED.size());
         } finally {
             context.close();
         }

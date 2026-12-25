@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.caseintake.api.CommittedData.CORE;
+import static com.caseintake.api.CommittedData.LISTED;
 import static com.caseintake.api.CommittedData.JSON;
 import static com.caseintake.api.CommittedData.json;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,7 +66,7 @@ class ReviewApiTest {
         JsonNode health = getJson("/api/health", 200);
         assertThat(health.get("status").asText()).isEqualTo("ok");
         assertThat(health.get("catalog_version").asText()).isEqualTo("1.0");
-        assertThat(health.get("documents").asInt()).isEqualTo(CORE.size());
+        assertThat(health.get("documents").asInt()).isEqualTo(LISTED.size());
     }
 
     @Test
@@ -76,10 +77,10 @@ class ReviewApiTest {
     @Test
     void theListHasEveryDocumentWithItsTitleCasesFlagsAndStates() throws Exception {
         JsonNode list = getJson("/api/documents", 200);
-        assertThat(list).hasSize(CORE.size());
+        assertThat(list).hasSize(LISTED.size());
         JsonNode d04 = list.get(CORE.indexOf("D04"));
-        assertThat(fieldNames(d04)).containsExactly("id", "title", "stretch", "case_count", "flags", "output_status",
-                "run_status", "recording_usable", "drift");
+        assertThat(fieldNames(d04)).containsExactly("id", "title", "stretch", "text_available", "source_file",
+                "case_count", "flags", "output_status", "run_status", "recording_usable", "drift");
         assertThat(d04.get("id").asText()).isEqualTo("D04");
         assertThat(d04.get("case_count").asInt()).isEqualTo(2);
         assertThat(d04.get("output_status").asText()).isEqualTo("valid");
@@ -90,8 +91,8 @@ class ReviewApiTest {
     @Test
     void theDetailHasTheTextTheOutputAsCommittedAndItsStates() throws Exception {
         JsonNode d05 = getJson("/api/documents/D05", 200);
-        assertThat(fieldNames(d05)).containsExactly("id", "title", "stretch", "text", "output", "output_status",
-                "output_problems", "run", "recording");
+        assertThat(fieldNames(d05)).containsExactly("id", "title", "stretch", "text_available", "source_file", "text",
+                "output", "output_status", "output_problems", "run", "recording");
         assertThat(d05.get("text").asText()).isEqualTo(Files.readString(ROOT.resolve("documents/D05.txt")));
         assertThat(d05.get("output")).isEqualTo(json(ROOT.resolve("out/D05.json")));
         assertThat(d05.get("output_status").asText()).isEqualTo("valid");
@@ -149,6 +150,25 @@ class ReviewApiTest {
         }
         assertThat(all.toString()).doesNotContain("x-goog-api-key", "REDACTED", "api-revision", "generativelanguage",
                 ROOT.toString(), ROOT.toString().replace('\\', '/'), System.getProperty("user.home"));
+    }
+
+    @Test
+    void duplicatesAreServedReadOnly() throws Exception {
+        JsonNode duplicates = getJson("/api/duplicates", 200);
+        assertThat(duplicates.get("status").asText()).isEqualTo("valid");
+        assertThat(duplicates.get("problems")).isEmpty();
+        // Each committed group is served with its ids, confidence and reason as written, and its pair still holds.
+        JsonNode committed = json(ROOT.resolve("out/duplicates.json")).get("groups");
+        assertThat(duplicates.get("groups")).hasSize(committed.size());
+        for (int i = 0; i < committed.size(); i++) {
+            JsonNode served = duplicates.get("groups").get(i);
+            for (String key : List.of("document_ids", "confidence", "reason")) {
+                assertThat(served.get(key)).as(key).isEqualTo(committed.get(i).get(key));
+            }
+            assertThat(served.get("pairs")).allSatisfy(pair -> assertThat(pair.get("supported").asBoolean()).isTrue());
+        }
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/duplicates"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isMethodNotAllowed());
     }
 
     private JsonNode getJson(String path, int status) throws Exception {

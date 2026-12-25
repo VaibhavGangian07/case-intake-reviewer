@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Catalog, DocumentDetail, OutputCase } from '../api/types';
 import { documentProblems, flagText, reviewCase, type FieldReview } from '../review/model';
 import { CodePointIndex, locateQuote, type LocatedQuote } from '../review/offsets';
+import { SHORTCUTS, shortcutFor } from '../review/shortcuts';
 import { OutputStatusBadge } from './Badges';
-import { FieldPanel, fieldRowId } from './FieldPanel';
-import { SourceText } from './SourceText';
+import { FieldPanel, fieldRowId, visibleSections } from './FieldPanel';
+import { SourceText, type Highlight, type QuoteRef } from './SourceText';
 import { EmptyMessage } from './StateMessage';
 
 interface Props {
@@ -47,14 +48,14 @@ function Conditions({ document }: { document: DocumentDetail }) {
       lines: [...run.problems, ...run.notes],
     });
   }
-  if (recording.drift.length > 0) {
+  if (recording && recording.drift.length > 0) {
     banners.push({
       tone: 'warning',
       title: 'Drift: the recording that produced this output was made with a different setup.',
       lines: recording.drift,
     });
   }
-  if (!recording.usable) {
+  if (recording && !recording.usable) {
     banners.push({
       tone: 'warning',
       title: 'The recording behind this output cannot be replayed.',
@@ -88,10 +89,10 @@ function ProcessingDetails({ document }: { document: DocumentDetail }) {
     ['Mode', run.mode ?? '—'],
     ['Source', run.source ?? '—'],
     ['Catalog version', run.catalog_version ?? '—'],
-    ['Recording', recording.fixture ?? '—'],
-    ['Replayable', recording.usable ? 'yes' : 'no'],
+    ['Recording', recording ? (recording.fixture ?? '—') : 'none: not sent to the model'],
+    ['Replayable', recording ? (recording.usable ? 'yes' : 'no') : 'not applicable'],
   ];
-  if (document.output) rows.splice(1, 0, ['Model', document.output.model]);
+  if (document.output?.model) rows.splice(1, 0, ['Model', document.output.model]);
   return (
     <details className="processing">
       <summary>Processing details</summary>
@@ -167,6 +168,28 @@ interface FieldSelection {
   request: number;
 }
 
+function ShortcutHelp() {
+  return (
+    <div id="shortcut-help" className="shortcut-help" role="region" aria-label="Keyboard shortcuts">
+      <dl>
+        {SHORTCUTS.map((s) => (
+          <div key={s.action}>
+            <dt>
+              {s.keys.map((k) => (
+                <kbd key={k}>{k === 'Escape' ? 'Esc' : k}</kbd>
+              ))}
+            </dt>
+            <dd>{s.description}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="hint">
+        Not while typing in a text box. Click a highlighted quote in the text to select its field.
+      </p>
+    </div>
+  );
+}
+
 /** One case: its fields beside the text. Keyed by document and case, so a new case starts with nothing selected. */
 function CaseReviewer({
   catalog,
@@ -175,6 +198,7 @@ function CaseReviewer({
   position,
   index,
   inTabs,
+  onMoveCase,
 }: {
   catalog: Catalog;
   document: DocumentDetail;
@@ -183,14 +207,26 @@ function CaseReviewer({
   index: CodePointIndex;
   /** Whether case tabs control this view; a document with one case has none. */
   inTabs: boolean;
+  /** Moves to the next (1) or previous (-1) case; false when there is none. */
+  onMoveCase: (by: number) => boolean;
 }) {
   const [selection, setSelection] = useState<FieldSelection | null>(null);
   const [attentionOnly, setAttentionOnly] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const review = useMemo(
     () => reviewCase(catalog, kase, position, document.output_problems),
     [catalog, kase, position, document.output_problems],
   );
-  const locate = (f: FieldReview) => (f.result?.provenance ?? []).map((p) => locateQuote(index, document.text, p));
+  const text = document.text ?? '';
+  const locate = (f: FieldReview) => (f.result?.provenance ?? []).map((p) => locateQuote(index, text, p));
+  /** The fields the panel shows, in its order: what next and previous field move through. */
+  const fields = visibleSections(review, attentionOnly).flatMap((s) => s.fields);
+  const highlights: Highlight[] = fields.flatMap((f) =>
+    locate(f).flatMap((l, quote) =>
+      l.kind === 'located' ? [{ start: l.start, end: l.end, fieldId: f.field.id, quote }] : [],
+    ),
+  );
+  const labelOf = (fieldId: string) => catalog.fields.find((f) => f.id === fieldId)?.label ?? fieldId;
 
   const selectedField =
     selection === null
@@ -205,16 +241,59 @@ function CaseReviewer({
   const select = (fieldId: string, quote: number | null) =>
     setSelection((s) => ({ fieldId, quote, request: (s?.request ?? 0) + 1 }));
   const step = (by: number) => {
-    if (!selectedField || located.length === 0) return;
+    if (!selectedField || located.length === 0) return false;
     const next = located[(activePosition + by + located.length) % located.length];
     select(selectedField.field.id, next.i);
+    return true;
+  };
+  const row = (fieldId: string) => globalThis.document.getElementById(fieldRowId(fieldId));
+  const focusField = (fieldId: string) => {
+    const r = row(fieldId);
+    if (r && typeof r.scrollIntoView === 'function') r.scrollIntoView({ block: 'center' });
+    r?.querySelector<HTMLButtonElement>('.field-label')?.focus();
   };
   const backToField = () => {
-    if (!selectedField) return;
-    const row = globalThis.document.getElementById(fieldRowId(selectedField.field.id));
-    if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center' });
-    row?.querySelector<HTMLButtonElement>('.field-label')?.focus();
+    if (selectedField) focusField(selectedField.field.id);
   };
+  /** A highlight was clicked: select its field and bring its row into view, leaving focus where it is. */
+  const pick = (q: QuoteRef) => {
+    select(q.fieldId, q.quote);
+    const r = row(q.fieldId);
+    if (r && typeof r.scrollIntoView === 'function') r.scrollIntoView({ block: 'nearest' });
+  };
+  const moveField = (by: number) => {
+    if (fields.length === 0) return false;
+    const at = fields.findIndex((f) => f.field.id === selection?.fieldId);
+    const target = at < 0 ? (by > 0 ? 0 : fields.length - 1) : at + by;
+    if (target < 0 || target >= fields.length) return false;
+    const f = fields[target];
+    const first = locate(f).findIndex((l) => l.kind === 'located');
+    select(f.field.id, first >= 0 ? first : null);
+    focusField(f.field.id);
+    return true;
+  };
+
+  // One listener for the screen; it reads the latest render through the ref.
+  const onKey = useRef<(e: globalThis.KeyboardEvent) => void>(() => {});
+  onKey.current = (e) => {
+    const action = shortcutFor(e);
+    if (action === null || e.defaultPrevented) return;
+    const handled =
+      action === 'nextField' ? moveField(1)
+      : action === 'previousField' ? moveField(-1)
+      : action === 'nextQuote' ? step(1)
+      : action === 'previousQuote' ? step(-1)
+      : action === 'nextCase' ? onMoveCase(1)
+      : action === 'previousCase' ? onMoveCase(-1)
+      : action === 'clearSelection' ? selection !== null && (setSelection(null), true)
+      : (setHelpOpen((open) => !open), true);
+    if (handled) e.preventDefault();
+  };
+  useEffect(() => {
+    const listener = (e: globalThis.KeyboardEvent) => onKey.current(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   return (
     <div
@@ -237,10 +316,20 @@ function CaseReviewer({
                   </span>
                   {located.length > 1 && (
                     <>
-                      <button type="button" className="button button-small" onClick={() => step(-1)}>
+                      <button
+                        type="button"
+                        className="button button-small"
+                        aria-keyshortcuts="["
+                        onClick={() => step(-1)}
+                      >
                         Previous quote
                       </button>
-                      <button type="button" className="button button-small" onClick={() => step(1)}>
+                      <button
+                        type="button"
+                        className="button button-small"
+                        aria-keyshortcuts="]"
+                        onClick={() => step(1)}
+                      >
                         Next quote
                       </button>
                     </>
@@ -258,10 +347,13 @@ function CaseReviewer({
           )}
         </div>
         <SourceText
-          text={document.text}
-          highlights={located.map((x) => x.l)}
-          active={activePosition >= 0 ? activePosition : null}
+          text={text}
+          highlights={highlights}
+          selectedFieldId={selection?.fieldId ?? null}
+          active={selection && selection.quote !== null ? { fieldId: selection.fieldId, quote: selection.quote } : null}
           scrollRequest={selection?.request ?? 0}
+          onPick={pick}
+          labelOf={labelOf}
         />
       </section>
       <section className="pane fields-pane" aria-labelledby="fields-heading">
@@ -269,7 +361,18 @@ function CaseReviewer({
           <h3 id="fields-heading" className="pane-title">
             Fields
           </h3>
+          <button
+            type="button"
+            className="button button-small"
+            aria-expanded={helpOpen}
+            aria-controls="shortcut-help"
+            aria-keyshortcuts="?"
+            onClick={() => setHelpOpen((open) => !open)}
+          >
+            Keyboard shortcuts
+          </button>
         </div>
+        {helpOpen && <ShortcutHelp />}
         <FieldPanel
           catalog={catalog}
           review={review}
@@ -285,6 +388,30 @@ function CaseReviewer({
   );
 }
 
+/** A document that exists only in a format the pipeline cannot read: there is no text to show beside anything. */
+function NoText({ document }: { document: DocumentDetail }) {
+  const flags = document.output?.flags ?? [];
+  return (
+    <EmptyMessage title="No text to review">
+      <p>
+        {document.id} exists only as {document.source_file ?? 'a file without a text version'}, which this pipeline
+        cannot read. It was not sent to the model, so there is no document text to show, no evidence to highlight and
+        no case to review.
+      </p>
+      {flags.length > 0 && (
+        <p>
+          Flagged:{' '}
+          {flags.map((f) => (
+            <span key={f} className="tag">
+              {flagText(f)}
+            </span>
+          ))}
+        </p>
+      )}
+    </EmptyMessage>
+  );
+}
+
 /** The text alone, for a document with no case to review beside it. */
 function TextOnly({ text, children }: { text: string; children: ReactNode }) {
   return (
@@ -295,7 +422,7 @@ function TextOnly({ text, children }: { text: string; children: ReactNode }) {
             Document text
           </h3>
         </div>
-        <SourceText text={text} highlights={[]} active={null} scrollRequest={0} />
+        <SourceText text={text} highlights={[]} selectedFieldId={null} active={null} scrollRequest={0} />
       </section>
       <section className="pane fields-pane">{children}</section>
     </div>
@@ -303,15 +430,33 @@ function TextOnly({ text, children }: { text: string; children: ReactNode }) {
 }
 
 export function DocumentView({ catalog, document, caseNumber, onSelectCase }: Props) {
-  const index = useMemo(() => new CodePointIndex(document.text), [document.text]);
+  const text = document.text;
+  const index = useMemo(() => new CodePointIndex(text ?? ''), [text]);
   const { output } = document;
   const cases = output?.cases ?? [];
   const kase = cases[caseNumber - 1];
 
+  // A case switched by keyboard moves focus to its tab once the new case is shown.
+  const focusTab = useRef(false);
+  useEffect(() => {
+    if (!focusTab.current) return;
+    focusTab.current = false;
+    globalThis.document.getElementById(`case-tab-${caseNumber}`)?.focus();
+  }, [caseNumber]);
+  const moveCase = (by: number) => {
+    const next = caseNumber + by;
+    if (next < 1 || next > cases.length) return false;
+    focusTab.current = true;
+    onSelectCase(next);
+    return true;
+  };
+
   let body: ReactNode;
-  if (output === null) {
+  if (text === null) {
+    body = <NoText document={document} />;
+  } else if (output === null) {
     body = (
-      <TextOnly text={document.text}>
+      <TextOnly text={text}>
         <EmptyMessage title="Nothing to review">
           <p>{document.output_status === 'missing' ? 'The pipeline has not written an output.' : 'The output cannot be read.'}</p>
         </EmptyMessage>
@@ -319,7 +464,7 @@ export function DocumentView({ catalog, document, caseNumber, onSelectCase }: Pr
     );
   } else if (cases.length === 0) {
     body = (
-      <TextOnly text={document.text}>
+      <TextOnly text={text}>
         <EmptyMessage title="No cases in this document">
           <p>
             The extraction found no reportable case: a case needs an identifiable patient, a reporter, a suspect drug
@@ -357,6 +502,7 @@ export function DocumentView({ catalog, document, caseNumber, onSelectCase }: Pr
         position={caseNumber - 1}
         index={index}
         inTabs={cases.length > 1}
+        onMoveCase={moveCase}
       />
     );
   }
