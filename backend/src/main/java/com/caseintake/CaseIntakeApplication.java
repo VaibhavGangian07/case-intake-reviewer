@@ -1,25 +1,28 @@
 package com.caseintake;
 
+import com.caseintake.api.ApiConfiguration;
 import com.caseintake.pipeline.PipelineLauncher;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.annotation.Import;
 
 import java.util.Arrays;
 
 /**
  * Entry point of the one backend JAR, with two commands, each in its own Spring application context:
  * <ul>
- *   <li>{@code serve} (the default): the read-only web application. It never calls a model and holds no LLM
- *       or pipeline beans; the API arrives in Checkpoint 11.</li>
+ *   <li>{@code serve} (the default): the read-only API ({@link ApiConfiguration}) over the committed outputs. It
+ *       never calls a model and holds no LLM or pipeline beans.</li>
  *   <li>{@code pipeline [options]}: a non-web context that runs one extraction pass and exits with 0 (success),
  *       1 (a document failed) or 2 (usage or setup error). See {@link PipelineLauncher}.</li>
  * </ul>
  * This class is also the configuration of the {@code serve} context. It does not scan for components, so the
- * pipeline's and the LLM's beans never enter it.
+ * pipeline's and the LLM's beans never enter it; it imports only the API.
  */
 @SpringBootConfiguration
 @EnableAutoConfiguration
+@Import(ApiConfiguration.class)
 public class CaseIntakeApplication {
 
     public static final String SERVE = "serve";
