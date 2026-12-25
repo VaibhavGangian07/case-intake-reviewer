@@ -1,0 +1,227 @@
+{
+  "document_id": "D07",
+  "catalog_version": "1.0",
+  "model": "gemini/gemini-3.5-flash-lite",
+  "flags": [],
+  "cases": [
+    {
+      "case_index": 0,
+      "label": "Jenna",
+      "fields": {
+        "patient_initials": {
+          "status": "extracted",
+          "value": "JMH",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "From: jenna.m.hartley@example-mail.com",
+              "start": 0,
+              "end": 38
+            },
+            {
+              "quote": "Jenna",
+              "start": 1697,
+              "end": 1702
+            }
+          ],
+          "note": "Initials derived from email address and first name."
+        },
+        "patient_age_years": {
+          "status": "extracted",
+          "value": 38,
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "I'm a 38 year old woman",
+              "start": 342,
+              "end": 365
+            }
+          ]
+        },
+        "patient_sex": {
+          "status": "extracted",
+          "value": "female",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "I'm a 38 year old woman",
+              "start": 342,
+              "end": 365
+            }
+          ]
+        },
+        "suspect_drug_name": {
+          "status": "extracted",
+          "value": "paroxetine",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "side effects from the paroxetine",
+              "start": 231,
+              "end": 263
+            }
+          ]
+        },
+        "suspect_drug_dose_value": {
+          "status": "extracted",
+          "value": 20,
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "paroxetine 20 mg, one tablet every morning",
+              "start": 407,
+              "end": 449
+            }
+          ]
+        },
+        "suspect_drug_dose_unit": {
+          "status": "extracted",
+          "value": "mg",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "paroxetine 20 mg",
+              "start": 407,
+              "end": 423
+            }
+          ]
+        },
+        "suspect_drug_route": {
+          "status": "extracted",
+          "value": "oral",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "one tablet every morning",
+              "start": 425,
+              "end": 449
+            }
+          ]
+        },
+        "suspect_drug_start_date": {
+          "status": "extracted",
+          "value": "2026-03-30",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "started it on March 30th, 2026",
+              "start": 497,
+              "end": 527
+            }
+          ]
+        },
+        "event_terms": {
+          "status": "extracted",
+          "value": [
+            "insomnia",
+            "suicidal ideation"
+          ],
+          "confidence": "medium",
+          "provenance": [
+            {
+              "quote": "stopped sleeping",
+              "start": 627,
+              "end": 643
+            },
+            {
+              "quote": "started having thoughts about not wanting to be alive",
+              "start": 720,
+              "end": 773
+            }
+          ]
+        },
+        "event_onset_date": {
+          "status": "unknown",
+          "note": "Only described relatively as 'About a week and a half in' and 'around the third week'."
+        },
+        "event_outcome": {
+          "status": "extracted",
+          "value": "not_recovered",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "the dark thoughts are still there.",
+              "start": 1179,
+              "end": 1213
+            }
+          ]
+        },
+        "seriousness_criteria": {
+          "status": "extracted",
+          "value": [
+            "hospitalization",
+            "life_threatening"
+          ],
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "admitted me to the hospital's psychiatric unit for two nights",
+              "start": 903,
+              "end": 964
+            },
+            {
+              "quote": "started having thoughts about not wanting to be alive",
+              "start": 720,
+              "end": 773
+            }
+          ]
+        },
+        "reporter_type": {
+          "status": "extracted",
+          "value": "consumer",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "From: jenna.m.hartley@example-mail.com",
+              "start": 0,
+              "end": 38
+            },
+            {
+              "quote": "Jenna",
+              "start": 1697,
+              "end": 1702
+            }
+          ]
+        },
+        "report_date": {
+          "status": "extracted",
+          "value": "2026-04-27",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "Date: Monday, 27 April 2026, 9:12 PM",
+              "start": 140,
+              "end": 176
+            }
+          ]
+        },
+        "country": {
+          "status": "extracted",
+          "value": "US",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "Columbus, Ohio.",
+              "start": 371,
+              "end": 386
+            }
+          ],
+          "note": "Ohio is in the United States."
+        },
+        "concomitant_drugs": {
+          "status": "extracted",
+          "value": [],
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "I'm not taking anything else except a daily multivitamin.",
+              "start": 529,
+              "end": 586
+            }
+          ],
+          "note": "Multivitamin is not considered a concomitant medicine in this context."
+        }
+      }
+    }
+  ]
+}

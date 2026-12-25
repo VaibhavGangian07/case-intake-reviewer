@@ -1,0 +1,222 @@
+{
+  "document_id": "D01",
+  "catalog_version": "1.0",
+  "model": "gemini/gemini-3.5-flash-lite",
+  "flags": [],
+  "cases": [
+    {
+      "case_index": 0,
+      "label": "Mrs M.K.",
+      "fields": {
+        "patient_initials": {
+          "status": "extracted",
+          "value": "MK",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "Mrs M.K.",
+              "start": 276,
+              "end": 284
+            }
+          ]
+        },
+        "patient_age_years": {
+          "status": "extracted",
+          "value": 54,
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "54-year-old woman",
+              "start": 288,
+              "end": 305
+            }
+          ]
+        },
+        "patient_sex": {
+          "status": "extracted",
+          "value": "female",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "54-year-old woman",
+              "start": 288,
+              "end": 305
+            }
+          ]
+        },
+        "suspect_drug_name": {
+          "status": "extracted",
+          "value": "amoxicillin",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "amoxicillin 500 mg capsules",
+              "start": 373,
+              "end": 400
+            }
+          ]
+        },
+        "suspect_drug_dose_value": {
+          "status": "extracted",
+          "value": 500,
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "amoxicillin 500 mg capsules",
+              "start": 373,
+              "end": 400
+            }
+          ]
+        },
+        "suspect_drug_dose_unit": {
+          "status": "extracted",
+          "value": "mg",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "amoxicillin 500 mg capsules",
+              "start": 373,
+              "end": 400
+            }
+          ]
+        },
+        "suspect_drug_route": {
+          "status": "extracted",
+          "value": "oral",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "orally",
+              "start": 414,
+              "end": 420
+            }
+          ]
+        },
+        "suspect_drug_start_date": {
+          "status": "extracted",
+          "value": "2026-03-02",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "She took the first dose on 2 March 2026.",
+              "start": 481,
+              "end": 521
+            }
+          ]
+        },
+        "event_terms": {
+          "status": "extracted",
+          "value": [
+            "maculopapular rash",
+            "lip swelling",
+            "periorbital swelling"
+          ],
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "widespread pruritic maculopapular rash",
+              "start": 555,
+              "end": 593
+            },
+            {
+              "quote": "swelling of the lips and periorbital area",
+              "start": 643,
+              "end": 684
+            }
+          ]
+        },
+        "event_onset_date": {
+          "status": "extracted",
+          "value": "2026-03-04",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "On 4 March 2026 she developed a widespread pruritic maculopapular rash",
+              "start": 523,
+              "end": 593
+            }
+          ]
+        },
+        "event_outcome": {
+          "status": "extracted",
+          "value": "recovered",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "The rash and the facial swelling resolved completely by 7 March 2026",
+              "start": 868,
+              "end": 936
+            }
+          ]
+        },
+        "seriousness_criteria": {
+          "status": "extracted",
+          "value": [
+            "hospitalization"
+          ],
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "admitted for observation",
+              "start": 732,
+              "end": 756
+            }
+          ]
+        },
+        "reporter_type": {
+          "status": "extracted",
+          "value": "physician",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "Dr Helen Carrow",
+              "start": 1118,
+              "end": 1133
+            },
+            {
+              "quote": "Consultant Dermatologist",
+              "start": 1134,
+              "end": 1158
+            }
+          ]
+        },
+        "report_date": {
+          "status": "extracted",
+          "value": "2026-03-10",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "Date: 10 March 2026",
+              "start": 68,
+              "end": 87
+            }
+          ]
+        },
+        "country": {
+          "status": "extracted",
+          "value": "GB",
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "United Kingdom",
+              "start": 52,
+              "end": 66
+            }
+          ]
+        },
+        "concomitant_drugs": {
+          "status": "extracted",
+          "value": [],
+          "confidence": "high",
+          "provenance": [
+            {
+              "quote": "She was not taking any other medication at the time of the reaction.",
+              "start": 966,
+              "end": 1034
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

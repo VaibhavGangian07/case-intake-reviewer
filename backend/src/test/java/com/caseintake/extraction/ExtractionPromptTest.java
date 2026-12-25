@@ -4,9 +4,21 @@ import com.caseintake.llm.ModelRequest;
 import com.caseintake.provenance.DocumentText;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static com.caseintake.extraction.ExtractionFixtures.CATALOG;
+import static com.caseintake.extraction.ExtractionFixtures.REPO;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ExtractionPromptTest {
@@ -73,5 +85,61 @@ class ExtractionPromptTest {
         assertThat(ExtractionPrompt.request(CATALOG, "D01", ExtractionFixtures.document("D01")))
                 .isEqualTo(ExtractionPrompt.request(CATALOG, "D01", ExtractionFixtures.document("D01")));
         assertThat(ExtractionPrompt.tagName(DocumentText.of("a"))).isNotEqualTo(ExtractionPrompt.tagName(DocumentText.of("b")));
+    }
+
+    @Test
+    void contradictoryValuesMustBeReportedAsAConflict() {
+        assertThat(system).contains(
+                "When the document states two different values for the same field",
+                "the status is conflict. Do not choose one, even if one section looks more reliable",
+                "do not mention a contradiction in note while returning extracted",
+                "For conflict, write every candidate value you saw in note, and quote each statement in quotes.");
+    }
+
+    @Test
+    void everyQuoteMustBeOneVerbatimContiguousPassage() {
+        assertThat(system).contains(
+                "Every quote is copied exactly, character for character, from the document",
+                "not text joined from separate places",
+                "Never put \"...\" or \"\u2026\" in a quote and never leave words out of the middle of one",
+                "give each place as its own quote in the quotes list",
+                "needs a quote for each piece of text it is worked out from",
+                "Every extracted value needs at least one quote");
+    }
+
+    @Test
+    void thePromptTemplateNamesNoDocument() throws IOException {
+        String template = Files.readString(REPO.resolve("backend/src/main/resources/prompt/extraction-system.txt"),
+                StandardCharsets.UTF_8);
+        assertThat(Pattern.compile("\\b[A-Z]\\d{2}\\b").matcher(template).find())
+                .as("a document id such as D04 in the prompt template").isFalse();
+    }
+
+    /**
+     * General rules, not answers: the system instruction must not reuse a run of words from any supplied
+     * document, so tuning cannot smuggle a document's own wording (and with it its answer) into the prompt.
+     */
+    @Test
+    void theSystemInstructionCopiesNoWordingFromAnyDocument() throws IOException {
+        int run = 8;
+        List<String> promptRuns = runs(system, run);
+        List<String> hits = new ArrayList<>();
+        try (Stream<Path> docs = Stream.concat(Files.list(REPO.resolve("documents")),
+                Files.list(REPO.resolve("documents/stretch")))) {
+            for (Path doc : docs.filter(p -> p.toString().endsWith(".txt")).sorted().toList()) {
+                var docRuns = new HashSet<>(runs(Files.readString(doc, StandardCharsets.UTF_8), run));
+                promptRuns.stream().filter(docRuns::contains).distinct()
+                        .forEach(r -> hits.add(doc.getFileName() + ": " + r));
+            }
+        }
+        assertThat(hits).as("word runs shared by the system instruction and a document").isEmpty();
+    }
+
+    private static List<String> runs(String text, int n) {
+        String[] w = Arrays.stream(text.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")).filter(t -> !t.isEmpty())
+                .toArray(String[]::new);
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i + n <= w.length; i++) out.add(String.join(" ", Arrays.copyOfRange(w, i, i + n)));
+        return out;
     }
 }

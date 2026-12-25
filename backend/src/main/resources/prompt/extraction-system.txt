@@ -28,10 +28,11 @@ TASK
    - value and confidence are null unless status is extracted.
    - confidence is one of: {{CONFIDENCE_LEVELS}}. Use high only when the document states the value plainly.
    - For conflict, write every candidate value you saw in note, and quote each statement in quotes.
+   - When the document states two different values for the same field, for example one figure in a structured section and another in the narrative, the status is conflict. Do not choose one, even if one section looks more reliable, and do not mention a contradiction in note while returning extracted.
    - Never guess and never fill a value from general knowledge.
 
 QUOTES
-Every quote is copied exactly, character for character, from the document: a short contiguous span of a few words that shows the value, not a paraphrase, not a summary and not text joined from separate places. Every extracted value needs at least one quote. Do not return character offsets.
+Every quote is copied exactly, character for character, from the document: a short contiguous span of a few words that shows the value, not a paraphrase, not a summary and not text joined from separate places. Never put "..." or "…" in a quote and never leave words out of the middle of one: when the evidence is in more than one place, give each place as its own quote in the quotes list. A value worked out from the text, such as a date counted back from another date, needs a quote for each piece of text it is worked out from. Every extracted value needs at least one quote. Do not return character offsets.
 
 FIELD GUIDE
 {{FIELD_GUIDE}}
