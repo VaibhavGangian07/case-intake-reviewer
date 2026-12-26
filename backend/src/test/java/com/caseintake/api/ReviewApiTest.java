@@ -98,7 +98,7 @@ class ReviewApiTest {
         assertThat(d05.get("output_status").asText()).isEqualTo("valid");
         assertThat(d05.get("run").get("status").asText()).isEqualTo("ok");
         assertThat(d05.get("run").get("output_written").asBoolean()).isTrue();
-        assertThat(d05.get("recording").get("fixture").asText()).isEqualTo("D05/extract/attempt-0002.json");
+        assertThat(d05.get("recording").get("fixture").asText()).isEqualTo("D05/extract/attempt-0022.json");
         assertThat(d05.get("recording").get("usable").asBoolean()).isTrue();
         assertThat(d05.get("recording").get("drift")).isEmpty();
     }

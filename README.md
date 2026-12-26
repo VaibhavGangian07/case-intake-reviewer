@@ -46,6 +46,39 @@ the recordings do not cover (one added to the catalog) come out `unknown` with a
 longer has is left out, and every other value stays exactly as recorded. Both runs rewrite `out/` and `out-meta/`;
 `git restore out out-meta` returns to the committed outputs.
 
+## Reproduce the evaluated outputs
+
+Two different things can be reproduced, and only the first is exact:
+
+| | Offline replay | Live extraction |
+|---|---|---|
+| Needs | Java 21 and bash; no key, no network after the first build | a Gemini API key and network |
+| Reads | the selected recordings in `fixtures/` | the documents, sent to the model |
+| Result | the committed `out/` and `out-meta/`, file for file | new answers, which can differ from the committed ones from run to run |
+
+**Offline replay, deterministic:**
+
+```bash
+./replay.sh
+python tools/check.py --catalog catalog/field_catalog.json --answers answers --out out --docs documents
+git status --short out out-meta   # empty: replay rewrote the committed files byte for byte
+```
+
+The checker prints 64 / 64 and 62 of 62 extracted fields grounded for the committed recordings.
+
+**Live extraction, a new sample from the model:** set the key as described below, then record a new answer for
+every document into a separate copy of the repository, so the committed recordings and outputs stay as they are:
+
+```bash
+export GEMINI_API_KEY=...            # PowerShell: $env:GEMINI_API_KEY = '...'
+java -jar backend/target/case-intake.jar pipeline --mode=refresh --include-stretch --root=/path/to/copy
+python tools/check.py --catalog catalog/field_catalog.json --answers answers --out /path/to/copy/out --docs documents
+```
+
+`--root` must hold copies of `documents/`, `catalog/` and `fixtures/`. A live run adds new attempt files and moves
+`selected.json` in that root only. Its score can differ from the committed one: see "Model-output variability" in
+NOTES.md.
+
 ## Run the extraction with a key
 
 The pipeline needs a Gemini API key only when it calls the model. The key is read from the `GEMINI_API_KEY`
@@ -92,7 +125,7 @@ name and explains that it has no text to review.
 
 | Part | Choice |
 |---|---|
-| Model | Google **Gemini `gemini-3.5-flash-lite`**, through the Gemini Interactions API (`v1beta/interactions`), with a JSON response schema generated from the catalog. The committed fixtures and outputs were all produced with it. |
+| Model | Google **Gemini `gemini-helium`** (`app.llm.model` in `application.yml`), through the Gemini Interactions API (`v1beta/interactions`), with a JSON response schema generated from the catalog, `thinking_level: minimal` and at most 16,384 output tokens. The selected recordings and the committed outputs come from one complete run of this model with the committed prompt (fingerprint `f487acb0…`); NOTES.md has the evaluation. Another model is a configuration change (`--app.llm.model=NAME`); it must accept `thinking_level: minimal`. |
 | Backend | Java 21, Spring Boot 3.5.16, Jackson, the JDK HTTP client; Maven wrapper |
 | UI | React 19, TypeScript 5.9, Vite 8; Vitest and Testing Library; no component library |
 | Node.js | 22.12 or later |

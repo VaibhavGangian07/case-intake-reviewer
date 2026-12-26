@@ -13,7 +13,7 @@ server:
 app:
   llm:
     provider: gemini
-    model: gemini-3.5-flash-lite
+    model: gemini-helium
     request-timeout: 120s
     limits:
       requests-per-minute: 10

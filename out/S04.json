@@ -1,12 +1,12 @@
 {
   "document_id": "S04",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
       "case_index": 0,
-      "label": "A.S.",
+      "label": "A.S. (54-year-old woman)",
       "fields": {
         "patient_initials": {
           "status": "extracted",
@@ -50,6 +50,11 @@
           "confidence": "high",
           "provenance": [
             {
+              "quote": "suspected adverse reaction to amoxicillin",
+              "start": 193,
+              "end": 234
+            },
+            {
               "quote": "prescribed amoxicillin 500 mg capsules",
               "start": 341,
               "end": 379
@@ -62,9 +67,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "amoxicillin 500 mg capsules",
+              "quote": "amoxicillin 500 mg capsules, one capsule by mouth every eight hours",
               "start": 352,
-              "end": 379
+              "end": 419
             }
           ]
         },
@@ -86,9 +91,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "capsules, one capsule by mouth",
-              "start": 371,
-              "end": 401
+              "quote": "one capsule by mouth every eight hours",
+              "start": 381,
+              "end": 419
             }
           ]
         },
@@ -98,8 +103,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "following the extraction of a lower molar on 11 May 2026. She took the first capsule the same evening.",
-              "start": 436,
+              "quote": "on 11 May 2026. She took the first capsule the same evening.",
+              "start": 478,
               "end": 538
             }
           ]
@@ -107,16 +112,22 @@
         "event_terms": {
           "status": "extracted",
           "value": [
-            "rash"
+            "maculopapular rash"
           ],
           "confidence": "high",
           "provenance": [
             {
-              "quote": "confluent erythematous maculopapular rash",
+              "quote": "itchy red rash on her chest, back and arms",
+              "start": 604,
+              "end": 646
+            },
+            {
+              "quote": "confluent erythematous maculopapular rash on the trunk and upper limbs",
               "start": 684,
-              "end": 725
+              "end": 754
             }
-          ]
+          ],
+          "note": "Same reaction described by the patient and the clinician."
         },
         "event_onset_date": {
           "status": "extracted",
@@ -154,7 +165,8 @@
               "start": 1041,
               "end": 1114
             }
-          ]
+          ],
+          "note": "No seriousness criteria are stated."
         },
         "reporter_type": {
           "status": "extracted",
@@ -165,9 +177,14 @@
               "quote": "I am a dental surgeon",
               "start": 142,
               "end": 163
+            },
+            {
+              "quote": "Dental Surgeon (Odontologa)",
+              "start": 1251,
+              "end": 1278
             }
           ],
-          "note": "Dental surgeon is categorized as other health professional."
+          "note": "Dentists are classified as other_hcp."
         },
         "report_date": {
           "status": "extracted",
@@ -203,7 +220,8 @@
               "start": 1115,
               "end": 1147
             }
-          ]
+          ],
+          "note": "Cetirizine and clindamycin were prescribed after the reaction started and are not concomitant drugs."
         }
       }
     }

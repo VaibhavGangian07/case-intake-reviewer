@@ -1,12 +1,12 @@
 {
   "document_id": "S02",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
       "case_index": 0,
-      "label": "E.W.",
+      "label": "81-year-old female patient (E.W.)",
       "fields": {
         "patient_initials": {
           "status": "extracted",
@@ -38,8 +38,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "female patient",
-              "start": 294,
+              "quote": "an 81-year-old female patient",
+              "start": 279,
               "end": 308
             }
           ]
@@ -50,9 +50,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "treated with digoxin",
+              "quote": "treated with digoxin 0.25 mg orally once daily",
               "start": 442,
-              "end": 462
+              "end": 488
             }
           ]
         },
@@ -62,9 +62,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "digoxin 0.25 mg",
+              "quote": "digoxin 0.25 mg orally once daily",
               "start": 455,
-              "end": 470
+              "end": 488
             }
           ]
         },
@@ -74,9 +74,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "0.25 mg",
-              "start": 463,
-              "end": 470
+              "quote": "digoxin 0.25 mg orally once daily",
+              "start": 455,
+              "end": 488
             }
           ]
         },
@@ -86,9 +86,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "orally",
-              "start": 471,
-              "end": 477
+              "quote": "digoxin 0.25 mg orally once daily",
+              "start": 455,
+              "end": 488
             }
           ]
         },
@@ -107,7 +107,8 @@
         "event_terms": {
           "status": "extracted",
           "value": [
-            "symptomatic bradycardia",
+            "digoxin toxicity",
+            "bradycardia",
             "nausea",
             "dizziness",
             "general weakness",
@@ -115,6 +116,11 @@
           ],
           "confidence": "high",
           "provenance": [
+            {
+              "quote": "a case of digoxin toxicity",
+              "start": 249,
+              "end": 275
+            },
             {
               "quote": "symptomatic bradycardia",
               "start": 395,
@@ -135,14 +141,15 @@
         "event_onset_date": {
           "status": "extracted",
           "value": "2026-02-13",
-          "confidence": "high",
+          "confidence": "medium",
           "provenance": [
             {
-              "quote": "From approximately 13 February 2026 she had experienced nausea, dizziness and general weakness.",
+              "quote": "From approximately 13 February 2026",
               "start": 585,
-              "end": 680
+              "end": 620
             }
-          ]
+          ],
+          "note": "Document calls the onset date approximate ('approximately 13 February 2026')."
         },
         "event_outcome": {
           "status": "extracted",
@@ -164,14 +171,19 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "admitted to our emergency department",
+              "quote": "admitted to our emergency department on 16 February 2026",
               "start": 333,
-              "end": 369
+              "end": 389
             },
             {
               "quote": "monitored on the cardiac ward for 48 hours",
               "start": 985,
               "end": 1027
+            },
+            {
+              "quote": "discharged on 19 February 2026",
+              "start": 1104,
+              "end": 1134
             }
           ]
         },
@@ -181,8 +193,13 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Prof. Dr. med. Tobias Reinholt\nSenior Consultant Cardiologist",
+              "quote": "Prof. Dr. med. Tobias Reinholt",
               "start": 1319,
+              "end": 1349
+            },
+            {
+              "quote": "Senior Consultant Cardiologist",
+              "start": 1350,
               "end": 1380
             }
           ]
@@ -220,9 +237,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "in addition to bisoprolol and apixaban.",
+              "quote": "in addition to bisoprolol and apixaban",
               "start": 545,
-              "end": 584
+              "end": 583
             }
           ]
         }

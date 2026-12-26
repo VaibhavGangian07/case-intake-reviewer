@@ -209,7 +209,7 @@ class ReplayCommittedRecordingsTest {
 
     @Test
     void aChangedRecordingFailsTheRun() throws IOException {
-        Path attempt = root.resolve("fixtures/D05/extract/attempt-0002.json");
+        Path attempt = root.resolve("fixtures/D05/extract/attempt-0022.json");
         // Any change to the bytes, even one that keeps the JSON the same, breaks the recorded SHA-256.
         Files.writeString(attempt, Files.readString(attempt) + "\n");
 

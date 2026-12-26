@@ -1,7 +1,7 @@
 {
   "document_id": "D01",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
@@ -53,6 +53,11 @@
               "quote": "amoxicillin 500 mg capsules",
               "start": 373,
               "end": 400
+            },
+            {
+              "quote": "In my opinion the reaction is probably related to amoxicillin.",
+              "start": 1036,
+              "end": 1098
             }
           ]
         },
@@ -62,9 +67,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "amoxicillin 500 mg capsules",
+              "quote": "amoxicillin 500 mg capsules, one capsule orally three times daily",
               "start": 373,
-              "end": 400
+              "end": 438
             }
           ]
         },
@@ -86,9 +91,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "orally",
-              "start": 414,
-              "end": 420
+              "quote": "one capsule orally three times daily",
+              "start": 402,
+              "end": 438
             }
           ]
         },
@@ -108,20 +113,24 @@
           "status": "extracted",
           "value": [
             "maculopapular rash",
-            "lip swelling",
-            "periorbital swelling"
+            "facial swelling"
           ],
           "confidence": "high",
           "provenance": [
             {
-              "quote": "widespread pruritic maculopapular rash",
+              "quote": "widespread pruritic maculopapular rash on the trunk and limbs",
               "start": 555,
-              "end": 593
+              "end": 616
             },
             {
               "quote": "swelling of the lips and periorbital area",
               "start": 643,
               "end": 684
+            },
+            {
+              "quote": "The rash and the facial swelling resolved completely",
+              "start": 868,
+              "end": 920
             }
           ]
         },
@@ -157,9 +166,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "admitted for observation",
-              "start": 732,
-              "end": 756
+              "quote": "She attended the emergency department and was admitted for observation.",
+              "start": 686,
+              "end": 757
             }
           ]
         },
@@ -198,8 +207,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "United Kingdom",
-              "start": 52,
+              "quote": "Leeds, United Kingdom",
+              "start": 45,
               "end": 66
             }
           ]
@@ -214,7 +223,8 @@
               "start": 966,
               "end": 1034
             }
-          ]
+          ],
+          "note": "Chlorphenamine and prednisolone were given to treat the reaction, so they are not concomitant drugs."
         }
       }
     }

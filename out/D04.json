@@ -1,14 +1,14 @@
 {
   "document_id": "D04",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [
     "multiple_patients"
   ],
   "cases": [
     {
       "case_index": 0,
-      "label": "Mrs P.R.D.",
+      "label": "Mother (Mrs P.R.D.)",
       "fields": {
         "patient_initials": {
           "status": "extracted",
@@ -40,9 +40,14 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "MOTHER\nMrs P.R.D.",
-              "start": 398,
+              "quote": "Mrs P.R.D.",
+              "start": 405,
               "end": 415
+            },
+            {
+              "quote": "MOTHER",
+              "start": 398,
+              "end": 404
             }
           ]
         },
@@ -52,9 +57,14 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "taking sertraline 50 mg tablets",
-              "start": 435,
-              "end": 466
+              "quote": "was taking sertraline 50 mg tablets orally once daily",
+              "start": 431,
+              "end": 484
+            },
+            {
+              "quote": "hyponatraemia secondary to sertraline (SIADH)",
+              "start": 900,
+              "end": 945
             }
           ]
         },
@@ -88,9 +98,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "tablets orally",
+              "quote": "tablets orally once daily",
               "start": 459,
-              "end": 473
+              "end": 484
             }
           ]
         },
@@ -109,22 +119,23 @@
         "event_terms": {
           "status": "extracted",
           "value": [
+            "hyponatraemia",
+            "siadh",
             "headache",
             "confusion",
-            "vomiting",
-            "hyponatraemia"
+            "vomiting"
           ],
           "confidence": "high",
           "provenance": [
             {
-              "quote": "presented with headache, confusion and one episode of vomiting",
+              "quote": "presented with headache, confusion and one episode of vomiting.",
               "start": 792,
-              "end": 854
+              "end": 855
             },
             {
-              "quote": "hyponatraemia",
-              "start": 900,
-              "end": 913
+              "quote": "A diagnosis of hyponatraemia secondary to sertraline (SIADH) was made.",
+              "start": 885,
+              "end": 955
             }
           ]
         },
@@ -134,9 +145,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "At 36 weeks of gestation, on 22 May 2026, she presented with",
-              "start": 746,
-              "end": 806
+              "quote": "on 22 May 2026, she presented with headache, confusion and one episode of vomiting.",
+              "start": 772,
+              "end": 855
             }
           ]
         },
@@ -155,8 +166,7 @@
         "seriousness_criteria": {
           "status": "extracted",
           "value": [
-            "hospitalization",
-            "other_medically_important"
+            "hospitalization"
           ],
           "confidence": "high",
           "provenance": [
@@ -164,11 +174,6 @@
               "quote": "Both patients remain in hospital at the time of this report.",
               "start": 1665,
               "end": 1725
-            },
-            {
-              "quote": "hyponatraemia secondary to sertraline (SIADH)",
-              "start": 900,
-              "end": 945
             }
           ]
         },
@@ -222,9 +227,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "routine iron and folic acid supplements",
-              "start": 704,
-              "end": 743
+              "quote": "She did not take any other medicine apart from routine iron and folic acid supplements.",
+              "start": 657,
+              "end": 744
             }
           ]
         }
@@ -232,16 +237,16 @@
     },
     {
       "case_index": 1,
-      "label": "Baby R.D.",
+      "label": "Infant (Baby R.D.)",
       "fields": {
         "patient_initials": {
           "status": "extracted",
-          "value": "BRD",
+          "value": "RD",
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Baby R.D.",
-              "start": 1134,
+              "quote": "initials recorded as Baby R.D.",
+              "start": 1113,
               "end": 1143
             }
           ]
@@ -252,11 +257,17 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Within the first 24 hours of life",
-              "start": 1218,
-              "end": 1251
+              "quote": "The baby, a boy",
+              "start": 1096,
+              "end": 1111
+            },
+            {
+              "quote": "delivered at 38 weeks on 3 June 2026",
+              "start": 1150,
+              "end": 1186
             }
-          ]
+          ],
+          "note": "Newborn (completed years = 0)."
         },
         "patient_sex": {
           "status": "extracted",
@@ -276,49 +287,36 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "exposure to sertraline",
-              "start": 1468,
+              "quote": "attributed to in-utero exposure to sertraline",
+              "start": 1445,
               "end": 1490
             }
           ]
         },
         "suspect_drug_dose_value": {
           "status": "unknown",
-          "note": "Dose taken by the mother is given, but direct dose to the infant is not applicable."
+          "note": "Exposed in utero; did not take the medicine directly."
         },
         "suspect_drug_dose_unit": {
-          "status": "unknown"
+          "status": "unknown",
+          "note": "Exposed in utero; did not take the medicine directly."
         },
         "suspect_drug_route": {
           "status": "unknown",
-          "note": "In-utero exposure route is not among standard direct route codes."
+          "note": "Exposed in utero; did not take the medicine directly."
         },
         "suspect_drug_start_date": {
-          "status": "extracted",
-          "value": "2025-10-14",
-          "confidence": "medium",
-          "provenance": [
-            {
-              "quote": "started by her psychiatrist on 14 October 2025",
-              "start": 529,
-              "end": 575
-            },
-            {
-              "quote": "continued throughout pregnancy",
-              "start": 604,
-              "end": 634
-            }
-          ],
-          "note": "Maternal start date applied as in-utero exposure start."
+          "status": "unknown",
+          "note": "Exposed in utero; did not take the medicine directly."
         },
         "event_terms": {
           "status": "extracted",
           "value": [
+            "neonatal adaptation syndrome",
             "jitteriness",
             "high-pitched cry",
             "poor feeding",
-            "respiratory distress",
-            "neonatal adaptation syndrome"
+            "mild respiratory distress"
           ],
           "confidence": "high",
           "provenance": [
@@ -328,16 +326,16 @@
               "end": 1340
             },
             {
-              "quote": "neonatal adaptation syndrome",
-              "start": 1416,
-              "end": 1444
+              "quote": "The neonatology team diagnosed neonatal adaptation syndrome attributed to in-utero exposure to sertraline.",
+              "start": 1385,
+              "end": 1491
             }
           ]
         },
         "event_onset_date": {
           "status": "extracted",
           "value": "2026-06-03",
-          "confidence": "high",
+          "confidence": "medium",
           "provenance": [
             {
               "quote": "delivered at 38 weeks on 3 June 2026",
@@ -345,11 +343,12 @@
               "end": 1186
             },
             {
-              "quote": "Within the first 24 hours of life he developed",
+              "quote": "Within the first 24 hours of life",
               "start": 1218,
-              "end": 1264
+              "end": 1251
             }
-          ]
+          ],
+          "note": "Onset was within the first 24 hours of life after delivery on 3 June 2026."
         },
         "event_outcome": {
           "status": "extracted",
@@ -366,20 +365,19 @@
         "seriousness_criteria": {
           "status": "extracted",
           "value": [
-            "hospitalization",
-            "other_medically_important"
+            "hospitalization"
           ],
           "confidence": "high",
           "provenance": [
             {
+              "quote": "remains under observation in the neonatal unit.",
+              "start": 1616,
+              "end": 1663
+            },
+            {
               "quote": "Both patients remain in hospital at the time of this report.",
               "start": 1665,
               "end": 1725
-            },
-            {
-              "quote": "requiring supplemental oxygen for 36 hours",
-              "start": 1341,
-              "end": 1383
             }
           ]
         },

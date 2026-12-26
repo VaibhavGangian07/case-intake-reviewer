@@ -1,16 +1,16 @@
 {
   "document_id": "D03",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
       "case_index": 0,
-      "label": "Male Patient",
+      "label": "45-year-old male",
       "fields": {
         "patient_initials": {
           "status": "unknown",
-          "note": "Initials explicitly withheld at the patient's request."
+          "note": "Withheld at the patient's request."
         },
         "patient_age_years": {
           "status": "extracted",
@@ -54,9 +54,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Ibuprofen 400 mg tablets",
+              "quote": "Ibuprofen 400 mg tablets, one tablet by mouth three times a day with food",
               "start": 355,
-              "end": 379
+              "end": 428
             }
           ]
         },
@@ -78,8 +78,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "by mouth",
-              "start": 392,
+              "quote": "one tablet by mouth",
+              "start": 381,
               "end": 400
             }
           ]
@@ -93,15 +93,22 @@
               "quote": "Treatment started: 03/04/2026",
               "start": 471,
               "end": 500
+            },
+            {
+              "quote": "15/05/2026 (15 May 2026)",
+              "start": 149,
+              "end": 173
             }
-          ]
+          ],
+          "note": "DD/MM/YYYY date convention confirmed by 15/05/2026 (15 May 2026)."
         },
         "event_terms": {
           "status": "extracted",
           "value": [
-            "black tarry stools",
-            "faint",
-            "upper gastrointestinal bleed"
+            "melaena",
+            "feeling faint",
+            "upper gastrointestinal haemorrhage",
+            "duodenal ulcer"
           ],
           "confidence": "high",
           "provenance": [
@@ -126,8 +133,14 @@
               "quote": "On 28/04/2026 the patient passed black tarry stools and felt faint.",
               "start": 541,
               "end": 608
+            },
+            {
+              "quote": "15/05/2026 (15 May 2026)",
+              "start": 149,
+              "end": 173
             }
-          ]
+          ],
+          "note": "DD/MM/YYYY date convention confirmed by 15/05/2026 (15 May 2026)."
         },
         "event_outcome": {
           "status": "extracted",
@@ -135,9 +148,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Recovered.",
+              "quote": "Recovered. Seen in the practice on 13/05/2026, well, haemoglobin 118 g/L.",
               "start": 994,
-              "end": 1004
+              "end": 1067
             }
           ]
         },
@@ -149,8 +162,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "admitted for three nights.",
-              "start": 845,
+              "quote": "was admitted for three nights.",
+              "start": 841,
               "end": 871
             }
           ]
@@ -161,9 +174,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Reporter: Sarah Ellison, Advanced Nurse Practitioner",
+              "quote": "Reporter: Sarah Ellison, Advanced Nurse Practitioner (independent prescriber)",
               "start": 174,
-              "end": 226
+              "end": 251
             }
           ]
         },
@@ -185,8 +198,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "United Kingdom",
-              "start": 115,
+              "quote": "Stockport, Greater Manchester, United Kingdom",
+              "start": 84,
               "end": 129
             }
           ]
@@ -197,9 +210,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "None. The patient does not take any regular medication",
-              "start": 889,
-              "end": 943
+              "quote": "OTHER MEDICINES\nNone. The patient does not take any regular medication and denies over-the-counter aspirin use.",
+              "start": 873,
+              "end": 984
             }
           ]
         }

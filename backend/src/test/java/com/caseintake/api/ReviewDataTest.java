@@ -38,6 +38,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** What the API serves for the committed data, and for each way that data can be missing or broken. */
 class ReviewDataTest {
 
+    /** The attempt each core document's committed {@code selected.json} points to (the final recorded run). */
+    private static final Map<String, String> SELECTED = Map.of("D01", "attempt-0025.json", "D02", "attempt-0021.json",
+            "D03", "attempt-0020.json", "D04", "attempt-0024.json", "D05", "attempt-0022.json", "D06", "attempt-0023.json",
+            "D07", "attempt-0022.json", "D08", "attempt-0036.json");
+
     @TempDir
     Path root;
 
@@ -88,8 +93,8 @@ class ReviewDataTest {
             assertThat(d.text()).isEqualTo(text(root.resolve("documents/" + id + ".txt")));
             assertThat(d.output()).isEqualTo(json(root.resolve("out/" + id + ".json")));
             assertThat(d.outputProblems()).isEmpty();
-            assertThat(d.run().fixture()).isEqualTo(id + "/extract/attempt-0002.json");
-            assertThat(d.recording().fixture()).isEqualTo(id + "/extract/attempt-0002.json");
+            assertThat(d.run().fixture()).isEqualTo(id + "/extract/" + SELECTED.get(id));
+            assertThat(d.recording().fixture()).isEqualTo(id + "/extract/" + SELECTED.get(id));
         }
     }
 
@@ -283,7 +288,7 @@ class ReviewDataTest {
 
     @Test
     void aSelectedRecordingThatChangedIsNotUsable() throws IOException {
-        Path attempt = root.resolve("fixtures/D08/extract/attempt-0002.json");
+        Path attempt = root.resolve("fixtures/D08/extract/" + SELECTED.get("D08"));
         Files.writeString(attempt, text(attempt) + " ");
 
         DocumentDetail d = data.document("D08");
@@ -305,9 +310,9 @@ class ReviewDataTest {
 
     @Test
     void recordingProblemsNameNeitherALocalPathNorFixtureContents() throws IOException {
-        Files.delete(root.resolve("fixtures/D01/extract/attempt-0002.json"));
+        Files.delete(root.resolve("fixtures/D01/extract/" + SELECTED.get("D01")));
         write(root.resolve("fixtures/D02/extract/selected.json"), "{ \"secret-looking-content-xyz\": ");
-        write(root.resolve("fixtures/D03/extract/attempt-0002.json"), "not json secret-looking-content-xyz");
+        write(root.resolve("fixtures/D03/extract/" + SELECTED.get("D03")), "not json secret-looking-content-xyz");
 
         for (String id : List.of("D01", "D02", "D03")) {
             DocumentDetail d = data.document(id);
@@ -316,7 +321,7 @@ class ReviewDataTest {
                     .doesNotContain(root.toString(), root.toString().replace('\\', '/'), "secret-looking-content-xyz",
                             "Source:", "line:"));
         }
-        assertThat(data.document("D01").recording().problems()).containsExactly("attempt-0002.json cannot be read");
+        assertThat(data.document("D01").recording().problems()).containsExactly(SELECTED.get("D01") + " cannot be read");
     }
 
     @Test

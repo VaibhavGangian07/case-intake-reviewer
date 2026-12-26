@@ -1,7 +1,7 @@
 {
   "document_id": "D08",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
@@ -26,9 +26,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Date of birth: 1953 (age 72 years at the time of the events described below)",
-              "start": 746,
-              "end": 822
+              "quote": "age 72 years at the time of the events described below",
+              "start": 767,
+              "end": 821
             }
           ]
         },
@@ -62,11 +62,12 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "The treating rheumatologist increased the dose of methotrexate to 20 mg orally once weekly from that date.",
-              "start": 2454,
+              "quote": "increased the dose of methotrexate to 20 mg orally once weekly from that date.",
+              "start": 2482,
               "end": 2560
             }
-          ]
+          ],
+          "note": "Dose at the time of the reaction was 20 mg once weekly (increased from 15 mg on 2 March 2026)."
         },
         "suspect_drug_dose_unit": {
           "status": "extracted",
@@ -74,9 +75,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "The treating rheumatologist increased the dose of methotrexate to 20 mg orally once weekly from that date.",
-              "start": 2454,
-              "end": 2560
+              "quote": "20 mg orally once weekly",
+              "start": 2520,
+              "end": 2544
             }
           ]
         },
@@ -86,9 +87,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Methotrexate 2.5 mg tablets (oral).",
-              "start": 1832,
-              "end": 1867
+              "quote": "20 mg orally once weekly",
+              "start": 2520,
+              "end": 2544
             }
           ]
         },
@@ -98,23 +99,17 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Methotrexate was started by the rheumatology service on 7 October 2025 at a dose of 15 mg orally once weekly",
+              "quote": "Methotrexate was started by the rheumatology service on 7 October 2025",
               "start": 1869,
-              "end": 1977
+              "end": 1939
             }
           ]
         },
         "event_terms": {
           "status": "extracted",
           "value": [
-            "bone marrow suppression",
-            "mouth ulcers",
-            "difficulty swallowing",
-            "fatigue",
-            "easy bruising",
-            "oral mucositis",
             "pancytopenia",
-            "acute kidney injury",
+            "oral mucositis",
             "neutropenic sepsis",
             "bilateral pneumonia",
             "septic shock"
@@ -122,38 +117,13 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "developed severe bone marrow suppression",
-              "start": 400,
-              "end": 440
-            },
-            {
-              "quote": "five-day history of painful mouth ulcers, difficulty swallowing, fatigue and easy bruising on the forearms",
-              "start": 3982,
-              "end": 4088
-            },
-            {
-              "quote": "Extensive oral mucositis",
-              "start": 4455,
-              "end": 4479
-            },
-            {
-              "quote": "pancytopenia",
-              "start": 4881,
-              "end": 4893
-            },
-            {
-              "quote": "acute-on-chronic kidney impairment",
-              "start": 5758,
-              "end": 5792
-            },
-            {
-              "quote": "neutropenic sepsis",
-              "start": 5670,
+              "quote": "Methotrexate toxicity with pancytopenia, severe oral mucositis and neutropenic sepsis",
+              "start": 5603,
               "end": 5688
             },
             {
-              "quote": "Bilateral pneumonia with septic shock",
-              "start": 10245,
+              "quote": "1a. Bilateral pneumonia with septic shock",
+              "start": 10241,
               "end": 10282
             }
           ]
@@ -164,12 +134,12 @@
           "confidence": "medium",
           "provenance": [
             {
-              "quote": "On 24 March 2026 the patient presented to the emergency department with a five-day history of painful mouth ulcers",
-              "start": 3908,
-              "end": 4022
+              "quote": "the onset of mucositis on or about 19 March 2026 (five days before presentation)",
+              "start": 10943,
+              "end": 11023
             }
           ],
-          "note": "Onset date computed as 5 days prior to presentation on 24 March 2026."
+          "note": "The document describes the date as approximate ('on or about 19 March 2026')."
         },
         "event_outcome": {
           "status": "extracted",
@@ -177,9 +147,14 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Fatal.",
-              "start": 10174,
+              "quote": "7. OUTCOME\n\nFatal.",
+              "start": 10162,
               "end": 10180
+            },
+            {
+              "quote": "The patient died at 04:35 on 30 March 2026",
+              "start": 10093,
+              "end": 10135
             }
           ]
         },
@@ -193,19 +168,19 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Death",
+              "quote": "Death                          Yes",
               "start": 10535,
-              "end": 10540
+              "end": 10569
             },
             {
-              "quote": "Life-threatening",
+              "quote": "Life-threatening               Yes",
               "start": 10572,
-              "end": 10588
+              "end": 10606
             },
             {
-              "quote": "Hospitalisation",
+              "quote": "Hospitalisation                Yes (admitted 24 March 2026, died in hospital 30 March 2026)",
               "start": 10609,
-              "end": 10624
+              "end": 10700
             }
           ]
         },
@@ -238,11 +213,6 @@
           "value": "NZ",
           "confidence": "high",
           "provenance": [
-            {
-              "quote": "Te Awa Regional Hospital",
-              "start": 0,
-              "end": 24
-            },
             {
               "quote": "Wellington, New Zealand",
               "start": 82,

@@ -1,7 +1,7 @@
 {
   "document_id": "D02",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
@@ -18,7 +18,8 @@
               "start": 44,
               "end": 62
             }
-          ]
+          ],
+          "note": "Title 'Mr' excluded; dots removed."
         },
         "patient_age_years": {
           "status": "extracted",
@@ -50,6 +51,11 @@
           "confidence": "high",
           "provenance": [
             {
+              "quote": "Atorvastatin 40 mg orally once daily at night",
+              "start": 537,
+              "end": 582
+            },
+            {
               "quote": "attributed to atorvastatin",
               "start": 1201,
               "end": 1227
@@ -62,9 +68,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Atorvastatin 40 mg",
+              "quote": "Atorvastatin 40 mg orally once daily at night",
               "start": 537,
-              "end": 555
+              "end": 582
             }
           ]
         },
@@ -74,9 +80,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Atorvastatin 40 mg",
+              "quote": "Atorvastatin 40 mg orally once daily at night",
               "start": 537,
-              "end": 555
+              "end": 582
             }
           ]
         },
@@ -86,9 +92,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Atorvastatin 40 mg orally once daily",
+              "quote": "Atorvastatin 40 mg orally once daily at night",
               "start": 537,
-              "end": 573
+              "end": 582
             }
           ]
         },
@@ -98,8 +104,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Atorvastatin 40 mg orally once daily at night was started by his general practitioner on 20 November 2025",
-              "start": 537,
+              "quote": "started by his general practitioner on 20 November 2025",
+              "start": 587,
               "end": 642
             }
           ]
@@ -107,24 +113,30 @@
         "event_terms": {
           "status": "extracted",
           "value": [
+            "acute drug-induced liver injury",
             "fatigue",
             "dark urine",
-            "yellowing of the eyes",
-            "acute drug-induced liver injury"
+            "jaundice"
           ],
           "confidence": "high",
           "provenance": [
+            {
+              "quote": "Acute drug-induced liver injury, hepatocellular pattern, attributed to atorvastatin.",
+              "start": 1144,
+              "end": 1228
+            },
             {
               "quote": "Two-week history of fatigue, dark urine and yellowing of the eyes.",
               "start": 282,
               "end": 348
             },
             {
-              "quote": "Acute drug-induced liver injury",
-              "start": 1144,
-              "end": 1175
+              "quote": "Jaundiced.",
+              "start": 828,
+              "end": 838
             }
-          ]
+          ],
+          "note": "Yellowing of the eyes and jaundiced represent the same clinical sign (jaundice)."
         },
         "event_onset_date": {
           "status": "extracted",
@@ -136,7 +148,8 @@
               "start": 1229,
               "end": 1280
             }
-          ]
+          ],
+          "note": "The document calls this date approximate."
         },
         "event_outcome": {
           "status": "extracted",
@@ -162,7 +175,8 @@
               "start": 105,
               "end": 172
             }
-          ]
+          ],
+          "note": "Patient was admitted as an inpatient."
         },
         "reporter_type": {
           "status": "extracted",
@@ -170,13 +184,13 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Dr A. Mensah, Hepatology",
+              "quote": "Dr A. Mensah",
               "start": 185,
-              "end": 209
+              "end": 197
             },
             {
-              "quote": "Dr A. Mensah\nConsultant Hepatologist",
-              "start": 1710,
+              "quote": "Consultant Hepatologist",
+              "start": 1723,
               "end": 1746
             }
           ]
@@ -214,8 +228,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Mr J.T.O. has type 2 diabetes mellitus, managed with metformin 1000 mg orally twice daily for the last six years, and hypertension managed with amlodipine 5 mg orally once daily.",
-              "start": 358,
+              "quote": "managed with metformin 1000 mg orally twice daily for the last six years, and hypertension managed with amlodipine 5 mg orally once daily.",
+              "start": 398,
               "end": 536
             }
           ]

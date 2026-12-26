@@ -1,10 +1,10 @@
 {
   "format": "case-intake-fixture-selected/1",
   "call_id": "D04/extract",
-  "attempt": "attempt-0002.json",
-  "attempt_sha256": "3a4828d2f29c326591192b669c16c8bd97e16646629b160d8a11f8cdd3a8ea78",
+  "attempt": "attempt-0024.json",
+  "attempt_sha256": "2f9dffa6d7f5c9fd9ee37e0e46638b20973ab1097baa8e9d1c38f77b6efa9d38",
   "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
+  "model": "gemini-helium",
   "contract_version": "extract-1",
   "document_sha256": "cbd45de74c712cf60c7ebde341413f51d7415171f43d74956012a707b08a72f7"
 }

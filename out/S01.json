@@ -1,7 +1,7 @@
 {
   "document_id": "S01",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
@@ -41,9 +41,18 @@
               "quote": "Mrs E.W.",
               "start": 372,
               "end": 380
+            },
+            {
+              "quote": "She also takes",
+              "start": 583,
+              "end": 597
+            },
+            {
+              "quote": "her mother",
+              "start": 963,
+              "end": 973
             }
-          ],
-          "note": "Title 'Mrs' indicates female."
+          ]
         },
         "suspect_drug_name": {
           "status": "extracted",
@@ -51,9 +60,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "digoxin",
-              "start": 428,
-              "end": 435
+              "quote": "I believe the reaction is related to digoxin.",
+              "start": 1337,
+              "end": 1382
             }
           ]
         },
@@ -63,11 +72,17 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "digoxin 0.25 mg once daily",
+              "quote": "digoxin 0.25 mg once daily by mouth",
               "start": 519,
-              "end": 545
+              "end": 554
+            },
+            {
+              "quote": "DIGOXIN 250 MCG TABL",
+              "start": 718,
+              "end": 738
             }
-          ]
+          ],
+          "note": "0.25 mg and 250 mcg are the same dose."
         },
         "suspect_drug_dose_unit": {
           "status": "extracted",
@@ -75,9 +90,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "digoxin 0.25 mg once daily",
+              "quote": "digoxin 0.25 mg once daily by mouth",
               "start": 519,
-              "end": 545
+              "end": 554
             }
           ]
         },
@@ -99,9 +114,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "started on 5 January 2026.",
+              "quote": "started on 5 January 2026",
               "start": 556,
-              "end": 582
+              "end": 581
             }
           ]
         },
@@ -110,19 +125,24 @@
           "value": [
             "nausea",
             "dizziness",
-            "slow pulse"
+            "bradycardia"
           ],
           "confidence": "high",
           "provenance": [
             {
-              "quote": "very nauseous and dizzy",
-              "start": 991,
+              "quote": "feeling very nauseous and dizzy",
+              "start": 983,
               "end": 1014
             },
             {
-              "quote": "pulse was \"very slow\"",
-              "start": 1043,
+              "quote": "her pulse was \"very slow\"",
+              "start": 1039,
               "end": 1064
+            },
+            {
+              "quote": "heart rate of 41 beats per minute",
+              "start": 1080,
+              "end": 1113
             }
           ]
         },
@@ -132,12 +152,17 @@
           "confidence": "medium",
           "provenance": [
             {
-              "quote": "On 16 February 2026 the patient's daughter came to the pharmacy and told us her mother had been feeling very nauseous and dizzy for three days",
+              "quote": "On 16 February 2026",
               "start": 887,
+              "end": 906
+            },
+            {
+              "quote": "for three days",
+              "start": 1015,
               "end": 1029
             }
           ],
-          "note": "Calculated as three days prior to 16 February 2026."
+          "note": "Computed as three days before 16 February 2026."
         },
         "event_outcome": {
           "status": "extracted",
@@ -154,8 +179,7 @@
         "seriousness_criteria": {
           "status": "extracted",
           "value": [
-            "hospitalization",
-            "other_medically_important"
+            "hospitalization"
           ],
           "confidence": "high",
           "provenance": [
@@ -163,11 +187,6 @@
               "quote": "digoxin was stopped in hospital",
               "start": 1209,
               "end": 1240
-            },
-            {
-              "quote": "advised her to go to the emergency department immediately",
-              "start": 1118,
-              "end": 1175
             }
           ]
         },
@@ -194,9 +213,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Date: Fri, 20 Feb 2026 16:42:10 +0100",
+              "quote": "Date: Fri, 20 Feb 2026",
               "start": 172,
-              "end": 209
+              "end": 194
             }
           ]
         },

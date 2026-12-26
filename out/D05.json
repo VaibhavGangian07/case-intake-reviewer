@@ -1,7 +1,7 @@
 {
   "document_id": "D05",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
@@ -34,7 +34,7 @@
               "end": 777
             }
           ],
-          "note": "Conflict between age 54 under Patient Details and 45-year-old in Clinical Narrative."
+          "note": "The structured PATIENT DETAILS section states age 54, while the CLINICAL NARRATIVE states 45-year-old."
         },
         "patient_sex": {
           "status": "extracted",
@@ -54,9 +54,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Clozapine 100 mg tablets.",
+              "quote": "Clozapine 100 mg tablets",
               "start": 362,
-              "end": 387
+              "end": 386
             }
           ]
         },
@@ -112,26 +112,15 @@
           "status": "extracted",
           "value": [
             "agranulocytosis",
-            "neutropenic fever"
+            "neutropenic fever",
+            "sore throat"
           ],
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Agranulocytosis with neutropenic fever",
+              "quote": "Agranulocytosis with neutropenic fever, causally related to clozapine (certain).",
               "start": 1807,
-              "end": 1845
-            }
-          ]
-        },
-        "event_onset_date": {
-          "status": "extracted",
-          "value": "2026-04-06",
-          "confidence": "high",
-          "provenance": [
-            {
-              "quote": "At the week 9 visit on 6 April 2026 the absolute neutrophil count was 0.3 x 10^9/L",
-              "start": 1046,
-              "end": 1128
+              "end": 1887
             },
             {
               "quote": "The patient reported a sore throat and fever of 38.6 degrees Celsius for two days.",
@@ -140,14 +129,32 @@
             }
           ]
         },
+        "event_onset_date": {
+          "status": "extracted",
+          "value": "2026-04-04",
+          "confidence": "medium",
+          "provenance": [
+            {
+              "quote": "At the week 9 visit on 6 April 2026",
+              "start": 1046,
+              "end": 1081
+            },
+            {
+              "quote": "The patient reported a sore throat and fever of 38.6 degrees Celsius for two days.",
+              "start": 1162,
+              "end": 1244
+            }
+          ],
+          "note": "Computed as two days before the 6 April 2026 visit."
+        },
         "event_outcome": {
           "status": "extracted",
           "value": "recovering",
           "confidence": "high",
           "provenance": [
             {
-              "quote": "The patient remains an inpatient and is improving.",
-              "start": 1645,
+              "quote": "Neutrophil count on 10 April 2026: 0.9 x 10^9/L and rising. Fever has settled. The patient remains an inpatient and is improving.",
+              "start": 1566,
               "end": 1695
             }
           ]
@@ -169,11 +176,6 @@
               "quote": "Hospitalisation: Yes",
               "start": 1764,
               "end": 1784
-            },
-            {
-              "quote": "He was admitted to the acute medical unit the same day.",
-              "start": 1245,
-              "end": 1300
             }
           ]
         },
@@ -231,7 +233,8 @@
               "start": 610,
               "end": 653
             }
-          ]
+          ],
+          "note": "Piperacillin-tazobactam and filgrastim were given to treat the reaction and are not concomitant drugs."
         }
       }
     }

@@ -1,30 +1,16 @@
 {
   "document_id": "D07",
   "catalog_version": "1.0",
-  "model": "gemini/gemini-3.5-flash-lite",
+  "model": "gemini/gemini-helium",
   "flags": [],
   "cases": [
     {
       "case_index": 0,
-      "label": "Jenna",
+      "label": "38-year-old woman (Jenna)",
       "fields": {
         "patient_initials": {
-          "status": "extracted",
-          "value": "JMH",
-          "confidence": "high",
-          "provenance": [
-            {
-              "quote": "From: jenna.m.hartley@example-mail.com",
-              "start": 0,
-              "end": 38
-            },
-            {
-              "quote": "Jenna",
-              "start": 1697,
-              "end": 1702
-            }
-          ],
-          "note": "Initials derived from email address and first name."
+          "status": "unknown",
+          "note": "Only the first name Jenna is given in the message body. The email address is not used to derive initials."
         },
         "patient_age_years": {
           "status": "extracted",
@@ -32,9 +18,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "I'm a 38 year old woman",
+              "quote": "I'm a 38 year old woman from Columbus, Ohio.",
               "start": 342,
-              "end": 365
+              "end": 386
             }
           ]
         },
@@ -44,9 +30,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "I'm a 38 year old woman",
+              "quote": "I'm a 38 year old woman from Columbus, Ohio.",
               "start": 342,
-              "end": 365
+              "end": 386
             }
           ]
         },
@@ -56,9 +42,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "side effects from the paroxetine",
-              "start": 231,
-              "end": 263
+              "quote": "having really bad side effects from the paroxetine your company makes",
+              "start": 213,
+              "end": 282
             }
           ]
         },
@@ -68,9 +54,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "paroxetine 20 mg, one tablet every morning",
-              "start": 407,
-              "end": 449
+              "quote": "My doctor put me on paroxetine 20 mg, one tablet every morning, for anxiety.",
+              "start": 387,
+              "end": 463
             }
           ]
         },
@@ -80,9 +66,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "paroxetine 20 mg",
-              "start": 407,
-              "end": 423
+              "quote": "My doctor put me on paroxetine 20 mg, one tablet every morning, for anxiety.",
+              "start": 387,
+              "end": 463
             }
           ]
         },
@@ -96,7 +82,8 @@
               "start": 425,
               "end": 449
             }
-          ]
+          ],
+          "note": "Tablet means oral."
         },
         "suspect_drug_start_date": {
           "status": "extracted",
@@ -104,9 +91,9 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "started it on March 30th, 2026",
-              "start": 497,
-              "end": 527
+              "quote": "I picked up the prescription and started it on March 30th, 2026.",
+              "start": 464,
+              "end": 528
             }
           ]
         },
@@ -116,53 +103,48 @@
             "insomnia",
             "suicidal ideation"
           ],
-          "confidence": "medium",
+          "confidence": "high",
           "provenance": [
             {
-              "quote": "stopped sleeping",
-              "start": 627,
-              "end": 643
+              "quote": "About a week and a half in I basically stopped sleeping. I'm getting maybe two or three hours a night.",
+              "start": 588,
+              "end": 690
             },
             {
-              "quote": "started having thoughts about not wanting to be alive",
-              "start": 720,
+              "quote": "around the third week I started having thoughts about not wanting to be alive",
+              "start": 696,
               "end": 773
             }
           ]
         },
         "event_onset_date": {
           "status": "unknown",
-          "note": "Only described relatively as 'About a week and a half in' and 'around the third week'."
+          "note": "The interval ('About a week and a half in') is approximate, so the exact onset date cannot be determined."
         },
         "event_outcome": {
           "status": "extracted",
-          "value": "not_recovered",
-          "confidence": "high",
+          "value": "recovering",
+          "confidence": "medium",
           "provenance": [
             {
-              "quote": "the dark thoughts are still there.",
-              "start": 1179,
+              "quote": "The sleep is a little better but the dark thoughts are still there.",
+              "start": 1146,
               "end": 1213
             }
-          ]
+          ],
+          "note": "Sleep is improving while suicidal ideation persists."
         },
         "seriousness_criteria": {
           "status": "extracted",
           "value": [
-            "hospitalization",
-            "life_threatening"
+            "hospitalization"
           ],
           "confidence": "high",
           "provenance": [
             {
-              "quote": "admitted me to the hospital's psychiatric unit for two nights",
-              "start": 903,
-              "end": 964
-            },
-            {
-              "quote": "started having thoughts about not wanting to be alive",
-              "start": 720,
-              "end": 773
+              "quote": "they admitted me to the hospital's psychiatric unit for two nights, April 24th to April 26th.",
+              "start": 898,
+              "end": 991
             }
           ]
         },
@@ -172,16 +154,12 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "From: jenna.m.hartley@example-mail.com",
-              "start": 0,
-              "end": 38
-            },
-            {
-              "quote": "Jenna",
-              "start": 1697,
-              "end": 1702
+              "quote": "I'm writing because I've been having really bad side effects",
+              "start": 183,
+              "end": 243
             }
-          ]
+          ],
+          "note": "Reported directly by the patient."
         },
         "report_date": {
           "status": "extracted",
@@ -201,8 +179,8 @@
           "confidence": "high",
           "provenance": [
             {
-              "quote": "Columbus, Ohio.",
-              "start": 371,
+              "quote": "I'm a 38 year old woman from Columbus, Ohio.",
+              "start": 342,
               "end": 386
             }
           ],
@@ -210,7 +188,9 @@
         },
         "concomitant_drugs": {
           "status": "extracted",
-          "value": [],
+          "value": [
+            "multivitamin"
+          ],
           "confidence": "high",
           "provenance": [
             {
@@ -218,8 +198,7 @@
               "start": 529,
               "end": 586
             }
-          ],
-          "note": "Multivitamin is not considered a concomitant medicine in this context."
+          ]
         }
       }
     }
